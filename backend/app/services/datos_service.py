@@ -717,13 +717,36 @@ def guardar_estudiante(id_curso: str, est_data: Dict[str, Any], sesion_usr: Dict
     if not documento_str:
         raise ValueError("El número de documento (DNI) es obligatorio.")
 
+    fila_editar = int(est_data.get("fila") or 0)
+
     if curso["id"] in _CURSOS_IMPORTADOS:
         paq = _CURSOS_IMPORTADOS[curso["id"]]
         lista_est = paq["datosCurso"]["estudiantes"]
+        acredita_val = texto(est_data.get("acreditaCon") or est_data.get("nivel")) or "Primaria Completa"
+        if fila_editar:
+            est_ex = next((e for e in lista_est if int(e.get("fila", 0)) == fila_editar), None)
+            if est_ex:
+                doc_ant = texto(est_ex.get("documento"))
+                if doc_ant and esta_estudiante_congelado(curso["id"], doc_ant):
+                    raise PermissionDeniedException("No se pueden modificar los datos del estudiante porque su certificado oficial ya fue aprobado.")
+                est_ex["apellido"] = apellido
+                est_ex["nombres"] = nombres
+                est_ex["documento"] = documento_str
+                est_ex["fechaNac"] = texto(est_data.get("fechaNac"))
+                est_ex["provincia"] = texto(est_data.get("provincia")) or "Jujuy"
+                est_ex["pais"] = texto(est_data.get("pais")) or "Argentina"
+                est_ex["acreditaCon"] = acredita_val
+                est_ex["nivel"] = acredita_val
+                for a_est in paq["actaCurso"]["estudiantes"]:
+                    if int(a_est.get("filaRac", 0)) == fila_editar or texto(a_est.get("documento")) == doc_ant:
+                        a_est["documento"] = documento_str
+                        a_est["nombre"] = f"{apellido}, {nombres}"
+                _guardar_cursos_disco()
+                return {"fila": fila_editar, "estudiante": est_ex, "paquete": paq}
+
         cant_mods = len(paq["datosCurso"].get("modulos", [])) or 6
         nueva_fila = (max([e["fila"] for e in lista_est], default=8) + 1)
         nuevo_orden = str(len(lista_est) + 1)
-        acredita_val = texto(est_data.get("acreditaCon") or est_data.get("nivel")) or "Primaria Completa"
         nuevo_est = {
             "fila": nueva_fila,
             "orden": nuevo_orden,
@@ -762,9 +785,29 @@ def guardar_estudiante(id_curso: str, est_data: Dict[str, Any], sesion_usr: Dict
         return {"fila": nueva_fila, "estudiante": nuevo_est, "paquete": paq}
 
     if curso["id"] == "curso-peluquero-ep6-demo" or not google_client.is_connected():
+        acredita_val = texto(est_data.get("acreditaCon") or est_data.get("nivel")) or "Primaria Completa"
+        if fila_editar:
+            est_ex = next((e for e in _ESTUDIANTES_DEMO if int(e.get("fila", 0)) == fila_editar), None)
+            if est_ex:
+                doc_ant = texto(est_ex.get("documento"))
+                if doc_ant and esta_estudiante_congelado(curso["id"], doc_ant):
+                    raise PermissionDeniedException("No se pueden modificar los datos del estudiante porque su certificado oficial ya fue aprobado.")
+                est_ex["apellido"] = apellido
+                est_ex["nombres"] = nombres
+                est_ex["documento"] = documento_str
+                est_ex["fechaNac"] = texto(est_data.get("fechaNac"))
+                est_ex["provincia"] = texto(est_data.get("provincia")) or "Jujuy"
+                est_ex["pais"] = texto(est_data.get("pais")) or "Argentina"
+                est_ex["acreditaCon"] = acredita_val
+                est_ex["nivel"] = acredita_val
+                for a_est in _ACTA_DEMO_ESTUDIANTES:
+                    if int(a_est.get("filaRac", 0)) == fila_editar or texto(a_est.get("documento")) == doc_ant:
+                        a_est["documento"] = documento_str
+                        a_est["nombre"] = f"{apellido}, {nombres}"
+                return {"fila": fila_editar, "estudiante": est_ex}
+
         nueva_fila = (max([e["fila"] for e in _ESTUDIANTES_DEMO], default=8) + 1)
         nuevo_orden = str(len(_ESTUDIANTES_DEMO) + 1)
-        acredita_val = texto(est_data.get("acreditaCon") or est_data.get("nivel")) or "Primaria Completa"
         nuevo_est = {
             "fila": nueva_fila,
             "orden": nuevo_orden,

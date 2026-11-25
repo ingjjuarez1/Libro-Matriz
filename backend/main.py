@@ -36,7 +36,7 @@ from backend.app.routers.api import (
     api_listar_solicitudes, api_crear_solicitud, api_aprobar_solicitud,
     api_observar_solicitud, api_aprobar_lote_solicitudes,
     api_aprobar_titulos_curso, api_nomina_egresados, api_actualizar_encabezado,
-    api_validar_certificado, pagina_validar_certificado
+    api_validar_certificado, pagina_validar_certificado, api_backup_sistema
 )
 from backend.app.services.google_service import google_client
 from backend.app.core.config import PANEL_ID
@@ -92,6 +92,7 @@ routes = [
     Route("/api/nomina", endpoint=api_nomina_egresados, methods=["GET"]),
     Route("/api/validar-certificado", endpoint=api_validar_certificado, methods=["GET"]),
     Route("/validar", endpoint=pagina_validar_certificado, methods=["GET"]),
+    Route("/api/backup", endpoint=api_backup_sistema, methods=["GET", "POST"]),
     
     # Archivos estáticos del frontend
     Mount("/css", app=StaticFiles(directory=str(BASE_DIR / "frontend" / "css")), name="css"),

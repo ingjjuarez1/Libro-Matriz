@@ -9,9 +9,11 @@ import base64
 from typing import Dict, Any, Optional
 from starlette.requests import Request
 from starlette.responses import JSONResponse, HTMLResponse
+import datetime
 from backend.app.core.auth import (
     sesion, alcanza_cue, AuthException, PermissionDeniedException,
-    obtener_usuarios_panel, guardar_usuario_panel, eliminar_usuario_panel
+    obtener_usuarios_panel, guardar_usuario_panel, eliminar_usuario_panel,
+    _guardar_usuarios_locales
 )
 from backend.app.services.datos_service import (
     cursos_del_panel, buscar_curso, leer_curso, guardar_notas,
@@ -19,7 +21,8 @@ from backend.app.services.datos_service import (
     obtener_resumen, obtener_estadisticas, importar_excel_en_sistema, crear_curso_manual,
     sincronizar_cursos_locales, obtener_institucion_usuario,
     obtener_nomina_egresados, actualizar_encabezado_curso,
-    _CURSOS_IMPORTADOS
+    _CURSOS_IMPORTADOS, _guardar_cursos_disco,
+    _ENCABEZADO_DEMO, _ESTUDIANTES_DEMO, _ACTA_DEMO_MESA, _ACTA_DEMO_ESTUDIANTES
 )
 from backend.app.services.instalador_service import instalar_panel, importar_cursos_de_carpeta
 from backend.app.core.config import PANEL_ID
@@ -27,7 +30,9 @@ from backend.app.core.config import PANEL_ID
 from backend.app.services.titulos_service import (
     listar_solicitudes, crear_o_reingresar_solicitud, aprobar_solicitud,
     observar_solicitud, aprobar_en_lote, aprobar_estudiantes_curso,
-    validar_certificado_por_numero, registrar_impresion_certificado
+    validar_certificado_por_numero, registrar_impresion_certificado,
+    _SOLICITUDES_CACHE, _CORRELATIVO_POR_ANIO, _guardar_solicitudes_disco,
+    _reconstruir_correlativos
 )
 
 def get_current_user_email(request: Request, allow_default: bool = False) -> str:
@@ -673,3 +678,120 @@ async def pagina_validar_certificado(request: Request) -> HTMLResponse:
     </body>
     </html>"""
     return HTMLResponse(html_doc)
+
+
+async def api_backup_sistema(request: Request) -> JSONResponse:
+    """
+    Exporta (GET) o restaura (POST) una Copia de Seguridad Completa del sistema:
+    cursos importados/creados, notas RAC, actas, solicitudes y certificados de Títulos,
+    contadores correlativos de certificados y usuarios registrados.
+    """
+    try:
+        email = get_current_user_email(request)
+        s = sesion(email)
+        if not (s.get("puedeAdministrarUsuarios") or s.get("verTodo") or s.get("esTitulos")):
+            raise PermissionDeniedException("Solo Coordinación DETP o Dirección de Títulos puede gestionar Copias de Seguridad.")
+
+        if request.method == "GET":
+            ahora = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+            usuarios_actuales = obtener_usuarios_panel()
+            backup_data = {
+                "sistema": "Libro Matriz / RAC y Títulos · DETP Jujuy",
+                "version": "2026.11",
+                "fechaExportacion": ahora,
+                "exportadoPor": s.get("email", ""),
+                "cursosImportados": _CURSOS_IMPORTADOS,
+                "solicitudesTitulos": _SOLICITUDES_CACHE,
+                "correlativosTitulos": {str(k): int(v) for k, v in _CORRELATIVO_POR_ANIO.items()},
+                "usuarios": usuarios_actuales,
+                "demoCurso": {
+                    "encabezado": _ENCABEZADO_DEMO,
+                    "estudiantes": _ESTUDIANTES_DEMO,
+                    "actaMesa": _ACTA_DEMO_MESA,
+                    "actaEstudiantes": _ACTA_DEMO_ESTUDIANTES
+                }
+            }
+            return JSONResponse({
+                "ok": True,
+                "backup": backup_data,
+                "resumen": {
+                    "totalCursos": len(_CURSOS_IMPORTADOS) + 1,
+                    "totalSolicitudes": len(_SOLICITUDES_CACHE),
+                    "totalUsuarios": len(usuarios_actuales),
+                    "fecha": ahora
+                }
+            })
+
+        # POST: Restaurar copia de seguridad
+        if not (s.get("puedeAdministrarUsuarios") or s.get("verTodo")):
+            raise PermissionDeniedException("Tu rol es de supervisión: no puedes sobrescribir ni restaurar Copias de Seguridad.")
+
+        body = await request.json()
+        bkp = body.get("backup") if isinstance(body, dict) and "backup" in body else body
+        if not isinstance(bkp, dict):
+            return JSONResponse({"ok": False, "error": "El archivo de respaldo no tiene un formato JSON válido."}, status_code=400)
+
+        modo = str(body.get("modo", "combinar")).strip().lower() if isinstance(body, dict) else "combinar"
+
+        cursos_bkp = bkp.get("cursosImportados")
+        if isinstance(cursos_bkp, dict):
+            if modo == "reemplazar":
+                _CURSOS_IMPORTADOS.clear()
+            for cid, cpaq in cursos_bkp.items():
+                if isinstance(cpaq, dict) and "resumenCurso" in cpaq and "datosCurso" in cpaq:
+                    _CURSOS_IMPORTADOS[cid] = cpaq
+            _guardar_cursos_disco()
+
+        sols_bkp = bkp.get("solicitudesTitulos")
+        if isinstance(sols_bkp, dict):
+            if modo == "reemplazar":
+                _SOLICITUDES_CACHE.clear()
+            for sid, sobj in sols_bkp.items():
+                if isinstance(sobj, dict) and sobj.get("id"):
+                    _SOLICITUDES_CACHE[sid] = sobj
+
+        corr_bkp = bkp.get("correlativosTitulos")
+        if isinstance(corr_bkp, dict):
+            for k, v in corr_bkp.items():
+                try:
+                    anio_k = int(k)
+                    val_v = int(v)
+                    if val_v > _CORRELATIVO_POR_ANIO.get(anio_k, 0):
+                        _CORRELATIVO_POR_ANIO[anio_k] = val_v
+                except Exception:
+                    pass
+        _reconstruir_correlativos()
+        _guardar_solicitudes_disco()
+
+        usrs_bkp = bkp.get("usuarios")
+        if isinstance(usrs_bkp, list) and len(usrs_bkp) > 0:
+            actuales = obtener_usuarios_panel() if modo != "reemplazar" else []
+            mapa_u = {str(u.get("Email", "")).strip().lower(): u for u in actuales if u.get("Email")}
+            for u_new in usrs_bkp:
+                if isinstance(u_new, dict) and u_new.get("Email"):
+                    mapa_u[str(u_new["Email"]).strip().lower()] = u_new
+            _guardar_usuarios_locales(list(mapa_u.values()))
+
+        demo_bkp = bkp.get("demoCurso")
+        if isinstance(demo_bkp, dict):
+            if isinstance(demo_bkp.get("encabezado"), dict):
+                _ENCABEZADO_DEMO.update(demo_bkp["encabezado"])
+            if isinstance(demo_bkp.get("estudiantes"), list) and demo_bkp["estudiantes"]:
+                _ESTUDIANTES_DEMO.clear()
+                _ESTUDIANTES_DEMO.extend(demo_bkp["estudiantes"])
+            if isinstance(demo_bkp.get("actaMesa"), dict):
+                _ACTA_DEMO_MESA.update(demo_bkp["actaMesa"])
+            if isinstance(demo_bkp.get("actaEstudiantes"), list) and demo_bkp["actaEstudiantes"]:
+                _ACTA_DEMO_ESTUDIANTES.clear()
+                _ACTA_DEMO_ESTUDIANTES.extend(demo_bkp["actaEstudiantes"])
+
+        return JSONResponse({
+            "ok": True,
+            "cursosRestaurados": len(_CURSOS_IMPORTADOS) + 1,
+            "solicitudesRestauradas": len(_SOLICITUDES_CACHE),
+            "usuariosRestaurados": len(obtener_usuarios_panel())
+        })
+    except (AuthException, PermissionDeniedException) as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=403)
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)

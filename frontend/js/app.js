@@ -218,6 +218,9 @@ window.addEventListener('load', async function () {
       verAdminUsuarios();
     });
   }
+  if ($('btnTopBackup')) {
+    $('btnTopBackup').addEventListener('click', mostrarModalBackup);
+  }
   await cargarUsuariosPrueba();
   await iniciarSesion();
 });
@@ -303,6 +306,9 @@ async function iniciarSesion() {
     }
     if ($('btnTopUsuarios')) {
       $('btnTopUsuarios').hidden = !r.sesion.puedeAdministrarUsuarios;
+    }
+    if ($('btnTopBackup')) {
+      $('btnTopBackup').hidden = !(r.sesion.puedeAdministrarUsuarios || r.sesion.verTodo || r.sesion.esTitulos);
     }
     if ($('btnTopDashboard')) {
       $('btnTopDashboard').hidden = !(r.sesion.verTodo || r.sesion.esTitulos || r.sesion.puedeVerDashboard || r.sesion.rol === 'Directivo');
@@ -421,6 +427,7 @@ function verCursos() {
       '<button class="boton suave" id="btnNominaEscuela">📋 Nómina de Egresados</button>' +
       ((estado.sesion.verTodo || esTitulos || estado.sesion.puedeVerDashboard || estado.sesion.rol === 'Directivo') ? '<button class="boton suave" id="btnResumen">📊 Dashboard de Estadísticas</button>' : '') +
       (estado.sesion.puedeAdministrarUsuarios ? '<button class="boton suave" id="btnUsuarios">👤 Administrar Usuarios</button>' : '') +
+      ((estado.sesion.puedeAdministrarUsuarios || estado.sesion.verTodo || esTitulos) ? '<button class="boton suave" id="btnBackupCursos">💾 Copia de Seguridad</button>' : '') +
     '</div>' +
     '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">' +
       '<input class="buscar" id="buscar" style="margin:0;flex:1;min-width:240px" placeholder="Buscar por institución, oferta o CUE…">' +
@@ -434,6 +441,7 @@ function verCursos() {
   if ($('btnTitulos')) $('btnTitulos').addEventListener('click', verBandejaTitulos);
   if ($('btnNominaEscuela')) $('btnNominaEscuela').addEventListener('click', function () { verNominaEscuela(); });
   if ($('btnUsuarios')) $('btnUsuarios').addEventListener('click', verAdminUsuarios);
+  if ($('btnBackupCursos')) $('btnBackupCursos').addEventListener('click', mostrarModalBackup);
   $('buscar').addEventListener('input', pintarLista);
   if ($('filtroAnioCurso')) {
     $('filtroAnioCurso').addEventListener('change', function () {
@@ -509,8 +517,14 @@ function pintarCurso() {
         (fin2cFmt ? '<b>2° Cuat.:</b> ' + esc(fin2cFmt) : '') +
       '</dd>'
     : '';
+  var btnEditarEncabezadoHtml = d.puedeCargar
+    ? '<button type="button" class="boton suave no-imprimir" style="padding:5px 12px;font-size:12px" id="btnEditarEncabezadoCurso">✏️ Editar Datos del Curso / Resoluciones</button>'
+    : '';
   $('main').innerHTML =
-    '<h1>' + esc(e.oferta || estado.curso.oferta) + '</h1>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px">' +
+      '<h1 style="margin:0">' + esc(e.oferta || estado.curso.oferta) + '</h1>' +
+      btnEditarEncabezadoHtml +
+    '</div>' +
     '<dl class="ficha">' +
       '<dt>Establecimiento</dt><dd>' + esc(e.establecimiento) + (e.cue ? ' · CUE ' + esc(e.cue) : '') + (e.domicilio && e.domicilio !== 'S/D' ? ' · ' + esc(e.domicilio) : '') + '</dd>' +
       '<dt>Familia Profesional</dt><dd>' + esc(famProf) + (e.duracion ? ' &nbsp;·&nbsp; <b>Duración:</b> ' + esc(e.duracion) : '') + (e.docente && e.docente !== '—' ? ' &nbsp;·&nbsp; <b>Docente:</b> ' + esc(e.docente) : '') + '</dd>' +
@@ -537,6 +551,9 @@ function pintarCurso() {
       pintarPestania();
     });
   });
+  if ($('btnEditarEncabezadoCurso')) {
+    $('btnEditarEncabezadoCurso').addEventListener('click', mostrarModalEditarEncabezadoCurso);
+  }
   pintarPestania();
 }
 
@@ -813,8 +830,12 @@ function pintarNotas() {
       }
     }
 
+    var btnEditarEst = (!bloqueado)
+      ? ' <button type="button" class="no-imprimir" style="background:none;border:none;cursor:pointer;font-size:12px;padding:0 3px;color:var(--azul)" title="Editar datos personales del alumno (Nombre, DNI, Fecha de Nac., Lugar)" onclick="mostrarModalNuevoEstudiante(' + es.fila + ')">✏️</button>'
+      : '';
+
     return '<tr><td style="text-align:center">' + esc(es.orden) + '</td>' +
-      '<td class="col-nombre-est">' + esc(es.apellido) + ', ' + esc(es.nombres) + candado + '</td>' +
+      '<td class="col-nombre-est">' + esc(es.apellido) + ', ' + esc(es.nombres) + candado + btnEditarEst + '</td>' +
       '<td style="text-align:center">' + esc(es.documento) + '</td>' +
       '<td style="text-align:center">' + esc(es.fechaNac || '—') + '</td>' +
       '<td style="text-align:center">' + esc(es.provincia || 'Jujuy') + '</td>' +
@@ -2848,13 +2869,20 @@ function obtenerOpcionesAcreditacion(oferta) {
   return ops;
 }
 
-// Modal para cargar un nuevo alumno en el curso actual (Rol Administrativo / Dirección)
-function mostrarModalNuevoEstudiante() {
+// Modal para cargar o editar un alumno en el curso actual (Rol Administrativo)
+function mostrarModalNuevoEstudiante(filaEditar) {
+  var estExistente = null;
+  if (filaEditar && estado.datos && estado.datos.estudiantes) {
+    estExistente = estado.datos.estudiantes.find(function (x) { return Number(x.fila) === Number(filaEditar); }) || null;
+  }
   var ofertaActual = (estado.datos && estado.datos.encabezado && estado.datos.encabezado.oferta) ||
                      (estado.curso && estado.curso.oferta) || '';
   var opcionesAcr = obtenerOpcionesAcreditacion(ofertaActual);
+  var acrActualEst = estExistente ? (estExistente.acreditaCon || estExistente.nivel || 'Primaria Completa') : 'Primaria Completa';
+  if (acrActualEst && opcionesAcr.indexOf(acrActualEst) === -1) opcionesAcr.unshift(acrActualEst);
   var opcionesAcrHtml = opcionesAcr.map(function (op) {
-    return '<option value="' + esc(op) + '">' + esc(op) + '</option>';
+    var sel = (String(op).toLowerCase() === String(acrActualEst).toLowerCase()) ? ' selected' : '';
+    return '<option value="' + esc(op) + '"' + sel + '>' + esc(op) + '</option>';
   }).join('');
 
   var modal = document.createElement('div');
@@ -2862,32 +2890,36 @@ function mostrarModalNuevoEstudiante() {
   modal.id = 'modalActivo';
   modal.innerHTML =
     '<div class="modal-caja" style="max-width:520px">' +
-      '<h2>+ Cargar Alumno en el Curso</h2>' +
-      '<p style="font-size:12px;color:var(--suave);margin-top:2px">Completá los datos personales del estudiante para incorporarlo al Registro Anual de Calificaciones y al Acta de Examen.</p>' +
+      '<h2>' + (estExistente ? '✏️ Editar Datos del Alumno' : '+ Cargar Alumno en el Curso') + '</h2>' +
+      '<p style="font-size:12px;color:var(--suave);margin-top:2px">' +
+        (estExistente
+          ? 'Corregí los datos filiatorios del estudiante (Apellido, Nombres, DNI, Fecha de Nacimiento o Lugar de Nacimiento).'
+          : 'Completá los datos personales del estudiante para incorporarlo al Registro Anual de Calificaciones y al Acta de Examen.') +
+      '</p>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">' +
         '<label style="display:block;font-size:12px;font-weight:600">Apellido(s) *' +
-          '<input id="ne_apellido" style="width:100%;margin-top:4px" placeholder="Ej: GÓMEZ">' +
+          '<input id="ne_apellido" style="width:100%;margin-top:4px" placeholder="Ej: GÓMEZ" value="' + esc(estExistente ? estExistente.apellido : '') + '">' +
         '</label>' +
         '<label style="display:block;font-size:12px;font-weight:600">Nombre(s) *' +
-          '<input id="ne_nombres" style="width:100%;margin-top:4px" placeholder="Ej: Juan Carlos">' +
+          '<input id="ne_nombres" style="width:100%;margin-top:4px" placeholder="Ej: Juan Carlos" value="' + esc(estExistente ? estExistente.nombres : '') + '">' +
         '</label>' +
         '<label style="display:block;font-size:12px;font-weight:600">Tipo Doc.' +
           '<select id="ne_tipodoc" style="width:100%;margin-top:4px"><option value="DNI">DNI</option><option value="CI">CI</option><option value="Pasaporte">Pasaporte</option></select>' +
         '</label>' +
         '<label style="display:block;font-size:12px;font-weight:600">N° de Documento (DNI) *' +
-          '<input id="ne_documento" style="width:100%;margin-top:4px" placeholder="Ej: 42123456">' +
+          '<input id="ne_documento" style="width:100%;margin-top:4px" placeholder="Ej: 42123456" value="' + esc(estExistente ? estExistente.documento : '') + '">' +
         '</label>' +
         '<label style="display:block;font-size:12px;font-weight:600">Fecha de Nacimiento' +
-          '<input id="ne_fechanac" style="width:100%;margin-top:4px" placeholder="dd/mm/aaaa">' +
+          '<input id="ne_fechanac" style="width:100%;margin-top:4px" placeholder="dd/mm/aaaa" value="' + esc(estExistente ? (estExistente.fechaNac || '') : '') + '">' +
         '</label>' +
         '<label style="display:block;font-size:12px;font-weight:600">Folio N° (opcional)' +
-          '<input id="ne_folio" style="width:100%;margin-top:4px" placeholder="Autocompletar">' +
+          '<input id="ne_folio" style="width:100%;margin-top:4px" placeholder="Autocompletar" value="' + esc(estExistente ? (estExistente.folio || '') : '') + '">' +
         '</label>' +
         '<label style="display:block;font-size:12px;font-weight:600">Lugar de Nac. · Provincia' +
-          '<input id="ne_provincia" style="width:100%;margin-top:4px" value="Jujuy">' +
+          '<input id="ne_provincia" style="width:100%;margin-top:4px" value="' + esc(estExistente ? (estExistente.provincia || 'Jujuy') : 'Jujuy') + '">' +
         '</label>' +
         '<label style="display:block;font-size:12px;font-weight:600">Lugar de Nac. · País' +
-          '<input id="ne_pais" style="width:100%;margin-top:4px" value="Argentina">' +
+          '<input id="ne_pais" style="width:100%;margin-top:4px" value="' + esc(estExistente ? (estExistente.pais || 'Argentina') : 'Argentina') + '">' +
         '</label>' +
         '<label style="display:block;font-size:12px;font-weight:600;grid-column:1 / -1">Acreditación de Ingreso (Acredita con) *' +
           '<select id="ne_acreditacon" style="width:100%;margin-top:4px">' + opcionesAcrHtml + '</select>' +
@@ -2895,7 +2927,7 @@ function mostrarModalNuevoEstudiante() {
       '</div>' +
       '<div class="acciones" style="justify-content:flex-end;margin-top:16px">' +
         '<button type="button" class="boton suave" onclick="cerrarModal()">Cancelar</button>' +
-        '<button type="button" class="boton" style="background:#137333" id="btnGuardarEstudiante">Guardar Alumno</button>' +
+        '<button type="button" class="boton" style="background:#137333" id="btnGuardarEstudiante">' + (estExistente ? 'Guardar Cambios' : 'Guardar Alumno') + '</button>' +
       '</div>' +
     '</div>';
 
@@ -2914,6 +2946,7 @@ function mostrarModalNuevoEstudiante() {
     $('btnGuardarEstudiante').disabled = true;
     try {
       var rEst = await llamar('/api/curso/' + encodeURIComponent(estado.curso.id) + '/estudiante', 'POST', {
+        fila: estExistente ? estExistente.fila : 0,
         apellido: ape,
         nombres: nom,
         tipoDoc: $('ne_tipodoc').value,
@@ -2927,11 +2960,84 @@ function mostrarModalNuevoEstudiante() {
       });
       if (rEst && rEst.paquete) _guardarPaqueteLocal(rEst.paquete);
       cerrarModal();
-      avisar('¡Alumno ' + ape.toUpperCase() + ', ' + nom + ' cargado con éxito!', 'ok');
+      avisar(estExistente ? '¡Datos del alumno actualizados con éxito!' : ('¡Alumno ' + ape.toUpperCase() + ', ' + nom + ' cargado con éxito!'), 'ok');
       abrirCurso(estado.curso.id, 'notas');
     } catch (e) {
       problema(e);
       $('btnGuardarEstudiante').disabled = false;
+    }
+  });
+}
+
+function mostrarModalEditarEncabezadoCurso() {
+  cerrarModal();
+  if (!estado.datos || !estado.datos.encabezado) return;
+  var e = estado.datos.encabezado;
+  var modal = document.createElement('div');
+  modal.className = 'modal-backdrop';
+  modal.id = 'modalActivo';
+  modal.innerHTML =
+    '<div class="modal-caja" style="max-width:640px;max-height:90vh;overflow:auto">' +
+      '<h2>✏️ Editar Datos del Curso y Normativa</h2>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">' +
+        '<label style="display:block;font-size:12px;font-weight:600">Establecimiento<input id="ee_estab" style="width:100%;margin-top:4px" value="' + esc(e.establecimiento || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Domicilio<input id="ee_dom" style="width:100%;margin-top:4px" value="' + esc(e.domicilio || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Localidad<input id="ee_loc" style="width:100%;margin-top:4px" value="' + esc(e.localidad || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Oferta Formativa<input id="ee_oferta" style="width:100%;margin-top:4px" value="' + esc(e.oferta || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Familia Profesional<input id="ee_fam" style="width:100%;margin-top:4px" value="' + esc(e.familiaProfesional || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Docente a Cargo<input id="ee_docente" style="width:100%;margin-top:4px" value="' + esc(e.docente || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Duración<input id="ee_dur" style="width:100%;margin-top:4px" value="' + esc(e.duracion || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Turno / División / Ciclo<div style="display:flex;gap:4px;margin-top:4px">' +
+          '<input id="ee_turno" style="width:45%" placeholder="Turno" value="' + esc(e.turno || '') + '">' +
+          '<input id="ee_div" style="width:30%" placeholder="Div" value="' + esc(e.division || '') + '">' +
+          '<input id="ee_ciclo" style="width:25%" placeholder="Año" value="' + esc(e.ciclo || '') + '">' +
+        '</div></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Fin 1° Cuatrimestre<input type="date" id="ee_fin1c" style="width:100%;margin-top:4px" value="' + esc(e.fechaFin1C || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Fin 2° Cuatrimestre<input type="date" id="ee_fin2c" style="width:100%;margin-top:4px" value="' + esc(e.fechaFin2C || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Norma Jurisdiccional Aprob. N°<input id="ee_norma" style="width:100%;margin-top:4px" value="' + esc(e.normaAprobacion || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Resolución Diseño Curricular N°<input id="ee_res" style="width:100%;margin-top:4px" value="' + esc(e.resolucionDisenio || e.disenio || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Validez Nacional R.M.E N°<input id="ee_valnac" style="width:100%;margin-top:4px" value="' + esc(e.validezNacional || '') + '"></label>' +
+        '<label style="display:block;font-size:12px;font-weight:600">Disposición / Horas Cátedra<div style="display:flex;gap:4px;margin-top:4px">' +
+          '<input id="ee_disp" style="width:55%" placeholder="Disposición" value="' + esc(e.disposicion || '') + '">' +
+          '<input id="ee_hsc" style="width:45%" placeholder="Hs Cát." value="' + esc(e.hsCatTotal || '') + '">' +
+        '</div></label>' +
+      '</div>' +
+      '<div class="acciones" style="justify-content:flex-end;margin-top:16px">' +
+        '<button type="button" class="boton suave" onclick="cerrarModal()">Cancelar</button>' +
+        '<button type="button" class="boton" id="btnGuardarEncabezadoCurso">Guardar Datos del Curso</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(modal);
+
+  $('btnGuardarEncabezadoCurso').addEventListener('click', async function () {
+    $('btnGuardarEncabezadoCurso').disabled = true;
+    try {
+      var rEnc = await llamar('/api/curso/' + encodeURIComponent(estado.curso.id) + '/encabezado', 'POST', {
+        establecimiento: $('ee_estab').value.trim(),
+        domicilio: $('ee_dom').value.trim(),
+        localidad: $('ee_loc').value.trim(),
+        oferta: $('ee_oferta').value.trim(),
+        familiaProfesional: $('ee_fam').value.trim(),
+        docente: $('ee_docente').value.trim(),
+        duracion: $('ee_dur').value.trim(),
+        turno: $('ee_turno').value.trim(),
+        division: $('ee_div').value.trim(),
+        ciclo: $('ee_ciclo').value.trim(),
+        fechaFin1C: $('ee_fin1c').value,
+        fechaFin2C: $('ee_fin2c').value,
+        normaAprobacion: $('ee_norma').value.trim(),
+        resolucionDisenio: $('ee_res').value.trim(),
+        validezNacional: $('ee_valnac').value.trim(),
+        disposicion: $('ee_disp').value.trim(),
+        hsCatTotal: $('ee_hsc').value.trim()
+      });
+      if (rEnc && rEnc.paquete) _guardarPaqueteLocal(rEnc.paquete);
+      cerrarModal();
+      avisar('¡Datos del curso y normativa actualizados con éxito!', 'ok');
+      abrirCurso(estado.curso.id, estado.pestania || 'notas');
+    } catch (err) {
+      problema(err);
+      $('btnGuardarEncabezadoCurso').disabled = false;
     }
   });
 }
@@ -3710,5 +3816,118 @@ async function borrarUsuarioSistema(emailObj) {
     verAdminUsuarios();
   } catch (e) {
     problema(e);
+  }
+}
+
+async function mostrarModalBackup() {
+  cerrarModal();
+  var puedeRestaurar = Boolean(estado.sesion && (estado.sesion.puedeAdministrarUsuarios || estado.sesion.verTodo));
+
+  var modal = document.createElement('div');
+  modal.className = 'modal-backdrop';
+  modal.id = 'modalActivo';
+  modal.innerHTML =
+    '<div class="modal-caja" style="max-width:640px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+        '<h2 style="margin:0">💾 Copia de Seguridad Completa del Sistema</h2>' +
+        '<button type="button" class="boton suave" onclick="cerrarModal()">Cerrar ✕</button>' +
+      '</div>' +
+      '<p style="font-size:13px;color:var(--suave);margin:0 0 14px">' +
+        'Respaldá en tu computadora o restaurá con un clic toda la información institucional del sistema: <b>Cursos, Notas del RAC, Actas de Examen, Certificados Emitidos / Duplicados, Historial de Auditoría, Contadores Correlativos Únicos y Usuarios</b>.' +
+      '</p>' +
+
+      '<div style="background:#ffffff;border:1px solid var(--borde);border-radius:8px;padding:16px;margin-bottom:14px">' +
+        '<h3 style="margin:0 0 6px;font-size:15px;color:var(--azul)">📥 1. Descargar Copia de Seguridad (.json)</h3>' +
+        '<p style="font-size:12.5px;color:var(--suave);margin:0 0 12px">Genera un archivo de respaldo completo con fecha y hora actual listo para guardar en tu PC o Google Drive.</p>' +
+        '<button type="button" class="boton" style="background:#0a8fd5;color:#fff;width:100%;padding:10px" id="btnDescargarBackupAhora">💾 Descargar Respaldo Completo Ahora</button>' +
+      '</div>' +
+
+      (puedeRestaurar
+        ? '<div style="background:#ffffff;border:1px solid var(--borde);border-radius:8px;padding:16px">' +
+            '<h3 style="margin:0 0 6px;font-size:15px;color:var(--azul)">📤 2. Restaurar Copia de Seguridad desde Archivo</h3>' +
+            '<p style="font-size:12.5px;color:var(--suave);margin:0 0 10px">Seleccioná un archivo <code>.json</code> de respaldo descargado previamente para restaurar cursos, notas, certificados y usuarios:</p>' +
+            '<input type="file" id="inpArchivoBackup" accept=".json,application/json" style="width:100%;margin-bottom:10px">' +
+            '<label style="display:block;font-size:12px;margin-bottom:10px">' +
+              'Modo de restauración: ' +
+              '<select id="selModoBackup" style="margin-left:6px">' +
+                '<option value="combinar" selected>Combinar con los datos actuales (Recomendado · No borra nada)</option>' +
+                '<option value="reemplazar">Reemplazar todo por el archivo de respaldo</option>' +
+              '</select>' +
+            '</label>' +
+            '<button type="button" class="boton" style="width:100%;padding:10px" id="btnRestaurarBackupAhora">🔄 Restaurar Copia de Seguridad</button>' +
+          '</div>'
+        : '') +
+      '<div id="estadoBackupMsg" style="margin-top:12px;font-size:12.5px"></div>' +
+    '</div>';
+
+  document.body.appendChild(modal);
+
+  $('btnDescargarBackupAhora').addEventListener('click', async function () {
+    var msgBox = $('estadoBackupMsg');
+    msgBox.innerHTML = 'Generando copia de seguridad completa…';
+    try {
+      var r = await llamar('/api/backup');
+      var bkp = r.backup || {};
+      var res = r.resumen || {};
+      var hoy = new Date().toISOString().slice(0, 10);
+      var jsonStr = JSON.stringify(bkp, null, 2);
+      try {
+        localStorage.setItem('lm_ultimo_backup_auto', jsonStr);
+      } catch (e) {}
+      var blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'Respaldo_Libro_Matriz_DETP_' + hoy + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      msgBox.innerHTML = '<div style="padding:10px;border:1px solid #137333;color:#137333;border-radius:6px;background:#ffffff">' +
+        '✅ <b>¡Copia de Seguridad descargada con éxito!</b><br>' +
+        'Incluye: <b>' + (res.totalCursos || 0) + '</b> curso(s), <b>' + (res.totalSolicitudes || 0) + '</b> solicitud(es)/certificado(s) de Títulos y <b>' + (res.totalUsuarios || 0) + '</b> usuario(s).' +
+      '</div>';
+      avisar('Copia de Seguridad descargada con éxito.', 'ok');
+    } catch (e) {
+      msgBox.innerHTML = '<div style="padding:10px;border:1px solid #b3261e;color:#b3261e;border-radius:6px;background:#ffffff">❌ ' + esc(e.message || e) + '</div>';
+      problema(e);
+    }
+  });
+
+  if ($('btnRestaurarBackupAhora')) {
+    $('btnRestaurarBackupAhora').addEventListener('click', async function () {
+      var inp = $('inpArchivoBackup');
+      var msgBox = $('estadoBackupMsg');
+      if (!inp || !inp.files || !inp.files.length) {
+        alert('Seleccioná primero un archivo .json de Copia de Seguridad.');
+        return;
+      }
+      var archivo = inp.files[0];
+      var modo = $('selModoBackup') ? $('selModoBackup').value : 'combinar';
+      if (modo === 'reemplazar' && !confirm('¿Confirmás reemplazar todos los datos actuales por los del archivo de respaldo seleccionado?')) {
+        return;
+      }
+      msgBox.innerHTML = 'Leyendo y restaurando copia de seguridad…';
+      try {
+        var texto = await archivo.text();
+        var jsonBkp = JSON.parse(texto);
+        var r = await llamar('/api/backup', 'POST', { backup: jsonBkp, modo: modo });
+        if (jsonBkp.cursosImportados && typeof jsonBkp.cursosImportados === 'object') {
+          Object.keys(jsonBkp.cursosImportados).forEach(function (cid) {
+            _guardarPaqueteLocal(jsonBkp.cursosImportados[cid]);
+          });
+        }
+        msgBox.innerHTML = '<div style="padding:10px;border:1px solid #137333;color:#137333;border-radius:6px;background:#ffffff">' +
+          '✅ <b>¡Respaldo restaurado correctamente!</b><br>' +
+          'Cursos activos: <b>' + (r.cursosRestaurados || 0) + '</b> · Solicitudes/Certificados: <b>' + (r.solicitudesRestauradas || 0) + '</b> · Usuarios: <b>' + (r.usuariosRestaurados || 0) + '</b>.' +
+        '</div>';
+        avisar('¡Copia de Seguridad restaurada con éxito!', 'ok');
+        await cargarUsuariosPrueba();
+        await iniciarSesion();
+      } catch (e) {
+        msgBox.innerHTML = '<div style="padding:10px;border:1px solid #b3261e;color:#b3261e;border-radius:6px;background:#ffffff">❌ Error al restaurar: ' + esc(e.message || e) + '</div>';
+        problema(e);
+      }
+    });
   }
 }
