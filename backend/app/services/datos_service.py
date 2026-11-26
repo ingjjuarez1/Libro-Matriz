@@ -456,19 +456,29 @@ def leer_curso(id_archivo: str) -> Dict[str, Any]:
     """
     if id_archivo in _CURSOS_IMPORTADOS:
         datos_imp = _CURSOS_IMPORTADOS[id_archivo]["datosCurso"]
+        lista_est_imp = datos_imp.get("estudiantes", [])
+        cant_mods_imp = len(datos_imp.get("modulos", []))
+        if cant_mods_imp == 0 and lista_est_imp:
+            cant_mods_imp = max((len(e.get("notas") or []) for e in lista_est_imp), default=0)
+        modulos_activos_curso = [
+            any(str((e.get("notas") or [])[i] or "").strip() != "" for e in lista_est_imp if i < len(e.get("notas") or []))
+            for i in range(cant_mods_imp)
+        ]
+        if not any(modulos_activos_curso):
+            modulos_activos_curso = [True] * cant_mods_imp
         est_copia = []
-        for est in datos_imp.get("estudiantes", []):
+        for est in lista_est_imp:
             e = dict(est)
             notas_e = list(e.get("notas", []))
-            prom_recalc, sit_recalc = _calcular_situacion_y_promedio(notas_e)
+            nf_e = texto(e.get("notaFinal"))
+            prom_recalc, sit_recalc = _calcular_situacion_y_promedio(notas_e, modulos_activos=modulos_activos_curso, nota_final=nf_e)
             if prom_recalc and not e.get("promedioModulos"):
                 e["promedioModulos"] = prom_recalc
-            nf_e = texto(e.get("notaFinal"))
             if nf_e == "AUS":
                 e["situacion"] = "Ausente examen final"
             elif nf_e and nf_e.isdigit() and int(nf_e) < 7:
                 e["situacion"] = "Desaprobó examen final"
-            elif sit_recalc.startswith("Aprobó") or sit_recalc.startswith("Desaprobó"):
+            elif sit_recalc:
                 e["situacion"] = sit_recalc
             sol_info = obtener_estado_estudiante(id_archivo, e.get("documento", ""))
             e["solicitudCertificado"] = sol_info

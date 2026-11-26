@@ -412,7 +412,7 @@ def _buscar_solicitud_por_curso_doc(id_curso: str, documento: str) -> Optional[D
 
 def _es_estudiante_elegible_titulos(datos_estudiante: Optional[Dict[str, Any]]) -> Tuple[bool, str]:
     """
-    Regla académica oficial: el estudiante es elegible SOLO si aprobó todos los módulos (>= 7)
+    Regla académica oficial: el estudiante es elegible SOLO si aprobó sus módulos cargados (>= 7, sin < 7 ni AUS)
     y tiene Calificación Final aprobada (>= 7, o situación 'Aprobó' sin AUS ni < 7).
     """
     if not datos_estudiante:
@@ -422,19 +422,26 @@ def _es_estudiante_elegible_titulos(datos_estudiante: Optional[Dict[str, Any]]) 
     situacion = str(datos_estudiante.get("situacion", "")).strip()
     notas_lista = datos_estudiante.get("notas") or []
     tiene_desaprobado = False
-    tiene_ausente_o_vacio = False
+    tiene_ausente_expl = False
+    tiene_vacio = False
+    cant_cargadas = 0
     for n_item in notas_lista:
         s_n = str(n_item or "").strip().upper()
-        if not s_n or s_n in ("AUS", "AUSENTE"):
-            tiene_ausente_o_vacio = True
+        if not s_n:
+            tiene_vacio = True
+            continue
+        cant_cargadas += 1
+        if s_n in ("AUS", "AUSENTE"):
+            tiene_ausente_expl = True
         else:
             try:
                 if float(s_n.replace(",", ".")) < 7:
                     tiene_desaprobado = True
             except Exception:
-                tiene_ausente_o_vacio = True
+                tiene_ausente_expl = True
 
     nf_raw = str(datos_estudiante.get("notaFinal", "")).strip().upper()
+    nf_aprobada = False
     if nf_raw in ("AUS", "AUSENTE"):
         return False, f"El estudiante {nombre_est} (DNI {doc_norm}) estuvo AUSENTE en el examen final."
     if nf_raw:
@@ -442,18 +449,24 @@ def _es_estudiante_elegible_titulos(datos_estudiante: Optional[Dict[str, Any]]) 
             nf_val = float(nf_raw.replace(",", "."))
             if nf_val < 7:
                 return False, f"El estudiante {nombre_est} (DNI {doc_norm}) DESAPROBÓ con calificación final '{nf_raw}'."
+            nf_aprobada = True
         except Exception:
             return False, f"El estudiante {nombre_est} (DNI {doc_norm}) tiene calificación final '{nf_raw}' no aprobatoria."
     elif notas_lista:
         # Si el curso tiene módulos cargados y no rindió examen final (notaFinal vacía)
         if tiene_desaprobado:
             return False, f"El estudiante {nombre_est} (DNI {doc_norm}) DESAPROBÓ."
-        return False, f"El estudiante {nombre_est} (DNI {doc_norm}) figura AUSENTE en calificación final."
+        if not situacion.startswith("Aprobó"):
+            return False, f"El estudiante {nombre_est} (DNI {doc_norm}) figura AUSENTE en calificación final."
 
     if tiene_desaprobado:
         return False, f"El estudiante {nombre_est} (DNI {doc_norm}) DESAPROBÓ."
-    if tiene_ausente_o_vacio and not situacion.startswith("Aprobó"):
-        return False, f"El estudiante {nombre_est} (DNI {doc_norm}) figura AUSENTE."
+    if tiene_ausente_expl:
+        return False, f"El estudiante {nombre_est} (DNI {doc_norm}) figura AUSENTE en uno o más módulos."
+    if nf_aprobada and (cant_cargadas > 0 or not notas_lista):
+        return True, ""
+    if tiene_vacio and not situacion.startswith("Aprobó"):
+        return False, f"El estudiante {nombre_est} (DNI {doc_norm}) figura AUSENTE o adeuda módulos."
     if not situacion.startswith("Aprobó"):
         return (
             False,

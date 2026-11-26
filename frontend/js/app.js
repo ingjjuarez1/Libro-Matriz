@@ -38,22 +38,50 @@ function _fmtFechaCorta(val) {
   return s;
 }
 
+function _obtenerModulosActivosCurso() {
+  var d = estado && estado.datos;
+  if (!d || !Array.isArray(d.estudiantes) || !d.estudiantes.length) return null;
+  var maxLen = (Array.isArray(d.modulos) && d.modulos.length) ? d.modulos.length : 0;
+  d.estudiantes.forEach(function (e) {
+    if (Array.isArray(e.notas) && e.notas.length > maxLen) maxLen = e.notas.length;
+  });
+  if (!maxLen) return null;
+  var activos = [];
+  var algunoActivo = false;
+  for (var i = 0; i < maxLen; i++) {
+    var tieneValor = false;
+    for (var j = 0; j < d.estudiantes.length; j++) {
+      var notasJ = d.estudiantes[j].notas;
+      if (Array.isArray(notasJ) && i < notasJ.length && String(notasJ[i] == null ? '' : notasJ[i]).trim() !== '') {
+        tieneValor = true;
+        break;
+      }
+    }
+    activos.push(tieneValor);
+    if (tieneValor) algunoActivo = true;
+  }
+  return algunoActivo ? activos : null;
+}
+
 function _estadoAcademicoEstudiante(es) {
   if (!es) return 'AUSENTE';
   var notas = Array.isArray(es.notas) ? es.notas : [];
+  var modActivos = _obtenerModulosActivosCurso();
   var tieneDesaprobado = false;
-  var tieneAusenteOVacio = false;
+  var tieneAusenteExplicito = false;
+  var tieneVacioEnActivo = false;
   var cantCargadas = 0;
 
   for (var i = 0; i < notas.length; i++) {
+    var esModActivo = (!modActivos || i >= modActivos.length) ? true : Boolean(modActivos[i]);
     var v = String(notas[i] == null ? '' : notas[i]).trim().toUpperCase();
     if (!v) {
-      tieneAusenteOVacio = true;
+      if (esModActivo) tieneVacioEnActivo = true;
       continue;
     }
     cantCargadas++;
     if (v === 'AUS' || v === 'AUSENTE') {
-      tieneAusenteOVacio = true;
+      tieneAusenteExplicito = true;
     } else {
       var n = parseFloat(v.replace(',', '.'));
       if (!isNaN(n) && n < 7) {
@@ -71,12 +99,12 @@ function _estadoAcademicoEstudiante(es) {
     var numNf = parseFloat(nf.replace(',', '.'));
     if (!isNaN(numNf)) {
       if (numNf < 7 || tieneDesaprobado) return 'DESAPROBADO';
-      if (!tieneAusenteOVacio && cantCargadas > 0) return 'APROBADO';
+      if (!tieneAusenteExplicito && (cantCargadas > 0 || notas.length === 0)) return 'APROBADO';
     }
   }
 
   if (tieneDesaprobado) return 'DESAPROBADO';
-  if (cantCargadas === 0 || tieneAusenteOVacio || nf === '') return 'AUSENTE';
+  if (tieneAusenteExplicito || cantCargadas === 0 || tieneVacioEnActivo || nf === '') return 'AUSENTE';
   return 'APROBADO';
 }
 
@@ -750,6 +778,8 @@ function pintarNotas() {
 
   var hayCongelados = false;
   var cantElegiblesSinAprobar = 0;
+  var cantElegiblesParaSolicitarRac = 0;
+  var mostrarColCertRac = Boolean(esTitulos || editable);
   var filas = d.estudiantes.map(function (es) {
     if (es.notasCongeladas) hayCongelados = true;
     var bloqueado = !editable || es.notasCongeladas;
@@ -812,21 +842,45 @@ function pintarNotas() {
     var fechaEst = notaFinal ? (es.fechaEgreso || enc.fechaActa || '—') : '—';
 
     var celdaTitulosHtml = '';
-    if (esTitulos) {
+    if (mostrarColCertRac) {
       var solEst = es.solicitudCertificado || {};
       var estCert = solEst.estado || 'No solicitado';
       var condAcadRac = _estadoAcademicoEstudiante(es);
-      if (estCert === 'Aprobado') {
-        celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
-          '<span class="badge-estado badge-aprobado" title="Certificado Emitido: ' + esc(solEst.numeroCertificado || '') + '">APROBADO</span></td>';
-      } else if (condAcadRac === 'APROBADO') {
-        cantElegiblesSinAprobar++;
-        celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
-          '<span class="badge-estado badge-aprobado" style="cursor:pointer" title="Clic para aprobar certificado oficial" onclick="aprobarTitulosCurso([' + escJsArg(es.documento) + '], \'notas\')">APROBADO</span></td>';
-      } else if (condAcadRac === 'DESAPROBADO') {
-        celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap"><span class="badge-estado badge-observado">DESAPROBADO</span></td>';
-      } else {
-        celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap"><span class="badge-estado badge-no-solicitado">AUSENTE</span></td>';
+      if (esTitulos) {
+        if (estCert === 'Aprobado') {
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
+            '<span class="badge-estado badge-aprobado" title="Certificado Emitido: ' + esc(solEst.numeroCertificado || '') + '">APROBADO</span></td>';
+        } else if (condAcadRac === 'APROBADO') {
+          cantElegiblesSinAprobar++;
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
+            '<span class="badge-estado badge-aprobado" style="cursor:pointer" title="Clic para aprobar certificado oficial" onclick="aprobarTitulosCurso([' + escJsArg(es.documento) + '], \'notas\')">APROBADO</span></td>';
+        } else if (condAcadRac === 'DESAPROBADO') {
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap"><span class="badge-estado badge-observado">DESAPROBADO</span></td>';
+        } else {
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap"><span class="badge-estado badge-no-solicitado">AUSENTE</span></td>';
+        }
+      } else if (editable) {
+        if (condAcadRac !== 'APROBADO') {
+          if (condAcadRac === 'DESAPROBADO') {
+            celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap"><span class="badge-estado badge-observado">DESAPROBADO</span></td>';
+          } else {
+            celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap"><span class="badge-estado badge-no-solicitado">AUSENTE</span></td>';
+          }
+        } else if (estCert === 'Aprobado') {
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
+            '<span class="badge-estado badge-aprobado" title="Certificado N° ' + esc(solEst.numeroCertificado || '') + '">APROBADO</span></td>';
+        } else if (estCert === 'Pendiente') {
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
+            '<span style="color:#b06000;font-weight:700;font-size:11px">⏳ En Títulos</span></td>';
+        } else if (estCert === 'Observado') {
+          cantElegiblesParaSolicitarRac++;
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
+            '<button type="button" class="boton" style="padding:3px 8px;font-size:11px;background:#e37400" title="Reenviar solicitud a Dirección de Títulos" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ', \'notas\')">📤 Reenviar a Títulos</button></td>';
+        } else {
+          cantElegiblesParaSolicitarRac++;
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
+            '<button type="button" class="boton" style="padding:3px 8px;font-size:11px;background:#0a8fd5;color:#fff" title="Solicitar certificado y enviar a Dirección de Títulos para chequeo" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ', \'notas\')">📤 Solicitar Certificado</button></td>';
+        }
       }
     }
 
@@ -939,7 +993,11 @@ function pintarNotas() {
     ? '<button type="button" class="boton" style="background:#137333" id="btnAprobarTodosRac"' +
         (cantElegiblesSinAprobar === 0 ? ' disabled title="No hay nuevos egresados pendientes de aprobación"' : '') +
       '>✅ Aprobar Todos los Egresados' + (cantElegiblesSinAprobar ? ' (' + cantElegiblesSinAprobar + ')' : '') + '</button>'
-    : '';
+    : (editable
+      ? '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" id="btnSolicitarTodosRac"' +
+          (cantElegiblesParaSolicitarRac === 0 ? ' disabled title="No hay egresados aprobados pendientes de enviar a Dirección de Títulos"' : ' title="Solicitar certificados de todos los egresados aprobados y enviarlos a Dirección de Títulos"') +
+        '>📤 Solicitar Certificados y Enviar a Títulos' + (cantElegiblesParaSolicitarRac ? ' (' + cantElegiblesParaSolicitarRac + ')' : '') + '</button>'
+      : '');
 
   $('panel').innerHTML =
     '<h2 style="font-size:16px;margin:0 0 10px">Registro Anual de Calificaciones</h2>' +
@@ -968,7 +1026,7 @@ function pintarNotas() {
         '<th style="text-align:center;background:#ffffff;color:#000000">ESTUDIOS</th>' +
         thGrupos +
         thGrupoProm +
-        (esTitulos ? '<th class="no-imprimir" rowspan="2" style="width:125px;text-align:center;background:#ffffff;color:#000000">Certificado / Títulos</th>' : '') +
+        (mostrarColCertRac ? '<th class="no-imprimir" rowspan="2" style="width:135px;text-align:center;background:#ffffff;color:#000000">Certificado / Títulos</th>' : '') +
       '</tr>' +
       '<tr>' +
         '<th class="col-meta-nro" style="width:26px;text-align:center">N°</th><th class="col-nombre-est">Apellido y nombres</th><th class="col-meta-doc" style="width:72px;text-align:center">Documento</th>' +
@@ -987,6 +1045,11 @@ function pintarNotas() {
   if ($('btnAprobarTodosRac')) {
     $('btnAprobarTodosRac').addEventListener('click', function () {
       aprobarTitulosCurso(null, 'notas');
+    });
+  }
+  if ($('btnSolicitarTodosRac')) {
+    $('btnSolicitarTodosRac').addEventListener('click', function () {
+      solicitarCertificadosLoteCurso('notas');
     });
   }
   Array.prototype.forEach.call(document.querySelectorAll('.chk-ref-ingreso-rac'), function (chk) {
@@ -1390,11 +1453,11 @@ function pintarSolicitudesCurso() {
       }
     } else {
       if (st === 'No solicitado') {
-        accionHtml = '<button class="boton" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ')">Solicitar Certificado</button>';
+        accionHtml = '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" title="Solicitar certificado y enviar a Dirección de Títulos para chequeo" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ')">📤 Solicitar Certificado</button>';
       } else if (st === 'Pendiente') {
         accionHtml = '<span style="color:#b06000;font-weight:600">' + (sol.esDuplicado ? '⏳ Duplicado en revisión por Títulos' : '⏳ En revisión por Títulos') + '</span>';
       } else if (st === 'Observado') {
-        accionHtml = '<button class="boton" style="background:#e37400" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ')">Reenviar a Títulos</button>';
+        accionHtml = '<button type="button" class="boton" style="background:#e37400" title="Reenviar solicitud corregida a Dirección de Títulos" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ')">📤 Reenviar a Títulos</button>';
       }
     }
 
@@ -1450,7 +1513,32 @@ function pintarSolicitudesCurso() {
   var puedeGenerarNotaElevacion = Boolean(estado.sesion && (estado.sesion.puedeCargar || estado.sesion.rol === 'Directivo' || estado.sesion.verTodo));
   var egresadosAcadCurso = (d.estudiantes || []).filter(function (es) { return _estadoAcademicoEstudiante(es) === 'APROBADO'; });
   var listosCertCurso = egresadosAcadCurso.filter(function (es) { return es.solicitudCertificado && es.solicitudCertificado.estado === 'Aprobado'; });
+  var pendientesDeSolicitarCurso = egresadosAcadCurso.filter(function (es) {
+    var stSol = (es.solicitudCertificado && es.solicitudCertificado.estado) || 'No solicitado';
+    return stSol === 'No solicitado' || stSol === 'Observado';
+  });
+  var enRevisionTitulosCurso = egresadosAcadCurso.filter(function (es) {
+    return es.solicitudCertificado && es.solicitudCertificado.estado === 'Pendiente';
+  });
   var todosEnCondicionesNota = (egresadosAcadCurso.length > 0 && listosCertCurso.length === egresadosAcadCurso.length);
+
+  var puedeSolicitarOriginales = Boolean(!esTitulos && estado.sesion && (estado.sesion.puedeCargar || estado.sesion.verTodo));
+  var barraSolicitarOriginalesHtml = puedeSolicitarOriginales
+    ? '<div class="acciones no-imprimir" style="background:#ffffff;padding:12px 16px;border:1px solid var(--borde);border-radius:8px;justify-content:space-between">' +
+        '<span style="color:#112a46;font-size:12.5px">📤 <b>1. Solicitar Certificado Oficial y Enviar a Dirección de Títulos:</b> El Administrativo solicita los certificados de los alumnos aprobados para que se envíen a la bandeja de <b>Dirección de Títulos</b> para su chequeo y aprobación (' +
+          '<b>' + pendientesDeSolicitarCurso.length + '</b> por enviar · <b>' + enRevisionTitulosCurso.length + '</b> en revisión en Títulos · <b>' + listosCertCurso.length + '</b> aprobados de <b>' + egresadosAcadCurso.length + '</b> egresados).</span>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button type="button" class="boton" style="background:#0a8fd5;color:#ffffff;white-space:nowrap" id="btnSolicitarLoteCurso"' +
+            (pendientesDeSolicitarCurso.length === 0 ? ' disabled title="Todos los egresados aprobados ya fueron enviados a Dirección de Títulos"' : ' title="Enviar en un clic todos los egresados aprobados pendientes a Dirección de Títulos"') + '>' +
+            '📤 Enviar Todos los Aprobados a Títulos (' + pendientesDeSolicitarCurso.length + ')' +
+          '</button>' +
+          '<button type="button" class="boton suave" style="white-space:nowrap" id="btnSelectorSolicitarOrigCurso"' +
+            (pendientesDeSolicitarCurso.length === 0 ? ' disabled' : '') + '>' +
+            '👤 Solicitar por Alumno' +
+          '</button>' +
+        '</div>' +
+      '</div>'
+    : '';
 
   var barraNotaElevacionHtml = puedeGenerarNotaElevacion
     ? '<div class="acciones no-imprimir" style="background:#ffffff;padding:12px 16px;border:1px solid var(--borde);border-radius:8px;justify-content:space-between">' +
@@ -1486,6 +1574,7 @@ function pintarSolicitudesCurso() {
       '<dt>Regla de certificación:</dt>' +
       '<dd>Solo pueden recibir certificado oficial los alumnos académicamente aprobados (<b>"Aprobó"</b> y nota final ≥ 7). Quienes no aprobaron no tienen la opción habilitada.</dd>' +
     '</div>' +
+    barraSolicitarOriginalesHtml +
     barraDuplicadoCursoHtml +
     barraNotaElevacionHtml +
     barraNotaRetiroTitulosHtml +
@@ -1496,6 +1585,14 @@ function pintarSolicitudesCurso() {
       '<th style="width:140px">N° Certificado</th><th style="width:260px">Acción</th>' +
     '</tr></thead><tbody>' + filas + '</tbody></table></div>';
 
+  if ($('btnSolicitarLoteCurso')) {
+    $('btnSolicitarLoteCurso').addEventListener('click', function () {
+      solicitarCertificadosLoteCurso('solicitudes');
+    });
+  }
+  if ($('btnSelectorSolicitarOrigCurso')) {
+    $('btnSelectorSolicitarOrigCurso').addEventListener('click', abrirSelectorSolicitarOriginalCurso);
+  }
   if ($('btnPedirDuplicadoCurso')) {
     $('btnPedirDuplicadoCurso').addEventListener('click', abrirSelectorDuplicadoCurso);
   }
@@ -1728,18 +1825,100 @@ async function verNominaEscuela(idCursoPre, cuePre) {
   _cargarYRenderNomina(cueSel, cursoSel);
 }
 
-async function solicitarCertificadoEstudiante(doc) {
-  avisar('Enviando pedido a la Dirección de Títulos…');
+async function solicitarCertificadoEstudiante(doc, pestaniaDestino) {
+  avisar('Enviando solicitud de certificado a la Dirección de Títulos…');
   try {
     var r = await llamar('/api/solicitudes', 'POST', {
       idCurso: estado.curso.id,
       documento: doc
     });
-    avisar('¡Solicitud enviada a la bandeja de Títulos con éxito!', 'ok');
-    abrirCurso(estado.curso.id, 'solicitudes');
+    avisar('¡Solicitud de certificado enviada a la bandeja de Dirección de Títulos para su chequeo!', 'ok');
+    abrirCurso(estado.curso.id, pestaniaDestino || estado.pestania || 'solicitudes');
   } catch (e) {
     problema(e);
   }
+}
+
+async function solicitarCertificadosLoteCurso(pestaniaDestino) {
+  if (!estado.curso || !estado.curso.id || !estado.datos || !estado.datos.estudiantes) return;
+  var elegibles = (estado.datos.estudiantes || []).filter(function (es) {
+    if (_estadoAcademicoEstudiante(es) !== 'APROBADO') return false;
+    var st = (es.solicitudCertificado && es.solicitudCertificado.estado) || 'No solicitado';
+    return st === 'No solicitado' || st === 'Observado';
+  });
+  if (!elegibles.length) {
+    avisar('No hay egresados aprobados pendientes de enviar a Dirección de Títulos en este curso.', 'error');
+    return;
+  }
+  if (!confirm('¿Confirmás solicitar y enviar a Dirección de Títulos los certificados de los ' + elegibles.length + ' egresados aprobados de este curso para su chequeo y aprobación?')) {
+    return;
+  }
+  avisar('Enviando ' + elegibles.length + ' solicitud(es) a la bandeja de Dirección de Títulos…');
+  var enviados = 0;
+  var errores = [];
+  for (var i = 0; i < elegibles.length; i++) {
+    try {
+      await llamar('/api/solicitudes', 'POST', {
+        idCurso: estado.curso.id,
+        documento: elegibles[i].documento
+      });
+      enviados++;
+    } catch (e) {
+      errores.push((elegibles[i].apellido || '') + ' (' + (e.message || 'error') + ')');
+    }
+  }
+  if (enviados > 0) {
+    avisar('¡Se enviaron ' + enviados + ' solicitud(es) de certificado a la bandeja de Dirección de Títulos con éxito!', 'ok');
+  } else if (errores.length) {
+    avisar('No se pudieron enviar las solicitudes: ' + errores[0], 'error');
+  }
+  abrirCurso(estado.curso.id, pestaniaDestino || estado.pestania || 'solicitudes');
+}
+
+function abrirSelectorSolicitarOriginalCurso() {
+  cerrarModal();
+  if (!estado.datos || !estado.datos.estudiantes) return;
+  var pendientes = (estado.datos.estudiantes || []).filter(function (es) {
+    if (_estadoAcademicoEstudiante(es) !== 'APROBADO') return false;
+    var st = (es.solicitudCertificado && es.solicitudCertificado.estado) || 'No solicitado';
+    return st === 'No solicitado' || st === 'Observado';
+  });
+  if (!pendientes.length) {
+    avisar('Todos los egresados aprobados de este curso ya fueron enviados a Dirección de Títulos.', 'error');
+    return;
+  }
+  if (pendientes.length === 1) {
+    solicitarCertificadoEstudiante(pendientes[0].documento, 'solicitudes');
+    return;
+  }
+  var ops = pendientes.map(function (es) {
+    var st = (es.solicitudCertificado && es.solicitudCertificado.estado) || 'No solicitado';
+    return '<option value="' + esc(es.documento) + '">' + esc(es.apellido) + ', ' + esc(es.nombres) + ' (DNI ' + esc(es.documento) + ' · Nota Final: ' + esc(es.notaFinal || es.promedioModulos || '—') + ' · ' + esc(st) + ')</option>';
+  }).join('');
+
+  var modal = document.createElement('div');
+  modal.className = 'modal-backdrop';
+  modal.id = 'modalActivo';
+  modal.innerHTML =
+    '<div class="modal-caja">' +
+      '<h2>📤 Solicitar Certificado y Enviar a Títulos</h2>' +
+      '<p style="font-size:12.5px;color:#112a46">Seleccioná al egresado aprobado para enviar su solicitud de certificado original a la bandeja de <b>Dirección de Títulos</b> para su chequeo y aprobación:</p>' +
+      '<label style="display:block;margin:12px 0">' +
+        '<b>Egresado Aprobado:</b>' +
+        '<select id="m_selEstSolicitarOrig" style="width:100%;margin-top:6px">' + ops + '</select>' +
+      '</label>' +
+      '<div class="acciones" style="justify-content:flex-end">' +
+        '<button class="boton suave" onclick="cerrarModal()">Cancelar</button>' +
+        '<button class="boton" style="background:#0a8fd5;color:#fff" id="btnConfirmarSelSolicitarOrig">📤 Enviar a Dirección de Títulos</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(modal);
+
+  $('btnConfirmarSelSolicitarOrig').addEventListener('click', function () {
+    var docSel = $('m_selEstSolicitarOrig').value;
+    cerrarModal();
+    if (docSel) solicitarCertificadoEstudiante(docSel, 'solicitudes');
+  });
 }
 
 function abrirSelectorDuplicadoCurso() {
@@ -2229,7 +2408,20 @@ function pintarAnalitico() {
 
       if (an.esBorrador) {
         var msg = docOf.mensajeEstado || 'Documento en estado BORRADOR – no válido: requiere aprobación de la Dirección de Títulos para que el Administrativo o Directivo pueda imprimirlo.';
-        bannerBox.innerHTML = '<div class="banner-aviso-analitico">' + esc(msg) + '</div>';
+        var estObjSel = (estado.datos && estado.datos.estudiantes || []).find(function (x) { return String(x.documento) === String(doc); });
+        var esAprobAcad = estObjSel && _estadoAcademicoEstudiante(estObjSel) === 'APROBADO';
+        var stSolBorr = solCert.estado || 'No solicitado';
+        var btnSolicitarDesdeAnalitico = '';
+        if (esAprobAcad && (rolActual === 'administrativo' || (estado.sesion && estado.sesion.puedeCargar))) {
+          if (stSolBorr === 'No solicitado') {
+            btnSolicitarDesdeAnalitico = ' <button type="button" class="boton" style="background:#0a8fd5;color:#fff;padding:4px 10px;font-size:12px" onclick="solicitarCertificadoEstudiante(' + escJsArg(doc) + ', \'analitico\')">📤 Solicitar Certificado y Enviar a Títulos</button>';
+          } else if (stSolBorr === 'Observado') {
+            btnSolicitarDesdeAnalitico = ' <button type="button" class="boton" style="background:#e37400;color:#fff;padding:4px 10px;font-size:12px" onclick="solicitarCertificadoEstudiante(' + escJsArg(doc) + ', \'analitico\')">📤 Reenviar a Títulos</button>';
+          } else if (stSolBorr === 'Pendiente') {
+            btnSolicitarDesdeAnalitico = ' <span style="color:#b06000;font-weight:700;font-size:12px">⏳ Ya enviado a Dirección de Títulos (en revisión)</span>';
+          }
+        }
+        bannerBox.innerHTML = '<div class="banner-aviso-analitico" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><span>' + esc(msg) + '</span>' + btnSolicitarDesdeAnalitico + '</div>';
         btnImp.disabled = true; btnImp.style.opacity = '0.5'; btnImp.style.cursor = 'not-allowed';
         btnImp.textContent = 'Imprimir';
         btnImp.title = 'Impresión bloqueada: requiere aprobación de la Dirección de Títulos';

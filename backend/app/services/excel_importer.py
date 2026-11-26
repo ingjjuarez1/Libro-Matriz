@@ -206,24 +206,40 @@ def _celda(hoja: Dict[Tuple[int, int], Any], ref_o_fila: Any, col: Optional[int]
         return hoja.get((r_idx, c_idx), "")
     return hoja.get((int(ref_o_fila), int(col or 1)), "")
 
-def _calcular_situacion_y_promedio(notas_str: List[str]) -> Tuple[str, str]:
+def _calcular_situacion_y_promedio(
+    notas_str: List[str],
+    modulos_activos: Optional[List[bool]] = None,
+    nota_final: str = ""
+) -> Tuple[str, str]:
     """Regla oficial: >= 7 Aprobado, < 7 Desaprobado."""
     if not notas_str:
         return "", "Sin calificaciones"
     completas = 0
     aprobadas = 0
     desaprobadas = 0
+    ausentes_expl = 0
+    faltan_activos = 0
     suma = 0.0
-    for n in notas_str:
+    total_activos = 0
+
+    for idx, n in enumerate(notas_str):
+        es_activo = True
+        if modulos_activos and idx < len(modulos_activos):
+            es_activo = bool(modulos_activos[idx])
         s = str(n or "").strip().upper()
+        if es_activo or s:
+            total_activos += 1
         if not s:
+            if es_activo:
+                faltan_activos += 1
             continue
         completas += 1
         if s in ("AUS", "AUSENTE"):
             desaprobadas += 1
+            ausentes_expl += 1
             continue
         try:
-            v = float(s)
+            v = float(s.replace(",", "."))
             if v >= 7:
                 aprobadas += 1
                 suma += v
@@ -232,15 +248,27 @@ def _calcular_situacion_y_promedio(notas_str: List[str]) -> Tuple[str, str]:
         except Exception:
             pass
 
-    total_mod = len(notas_str)
+    if total_activos == 0:
+        total_activos = len(notas_str)
+
+    nf_clean = str(nota_final or "").strip().upper()
+    nf_aprobada = False
+    if nf_clean and nf_clean not in ("AUS", "AUSENTE"):
+        try:
+            nf_aprobada = float(nf_clean.replace(",", ".")) >= 7
+        except Exception:
+            nf_aprobada = False
+
     if completas == 0:
+        if nf_aprobada:
+            return str(int(round(float(nf_clean.replace(",", "."))))), "Aprobó todo"
         return "", "Ausente"
     if desaprobadas > 0:
         return "", f"Desaprobó ({desaprobadas} mód.)"
-    if aprobadas == total_mod:
-        prom = str(round(suma / total_mod))
+    if aprobadas == total_activos or (aprobadas > 0 and faltan_activos == 0) or (aprobadas > 0 and ausentes_expl == 0 and nf_aprobada):
+        prom = str(round(suma / aprobadas)) if aprobadas > 0 else ""
         return prom, "Aprobó todo"
-    faltan = total_mod - aprobadas
+    faltan = max(1, total_activos - aprobadas)
     prom_parcial = str(round(suma / aprobadas)) if aprobadas > 0 else ""
     return prom_parcial, f"Adeuda {faltan} módulo(s)"
 
@@ -547,6 +575,13 @@ def _importar_viejo_excel(hojas: Dict[str, Dict[Tuple[int, int], Any]], nombre_a
                 notas_acta_por_dni[dni_ac] = (teo_s, prac_s, def_s)
 
     acta_estudiantes = []
+    modulos_activos_imp = [
+        any(str((e.get("notas") or [])[i] or "").strip() != "" for e in estudiantes if i < len(e.get("notas") or []))
+        for i in range(len(modulos))
+    ]
+    if not any(modulos_activos_imp):
+        modulos_activos_imp = [True] * len(modulos)
+
     for idx_e, est in enumerate(estudiantes):
         teo_s, prac_s, def_s = notas_acta_por_dni.get(est["documento"], ("", "", ""))
         letras_nf = "AUSENTE" if def_s == "AUS" else (MAPA_LETRAS.get(int(def_s), "").upper() if def_s.isdigit() else "")
@@ -556,10 +591,15 @@ def _importar_viejo_excel(hojas: Dict[str, Dict[Tuple[int, int], Any]], nombre_a
             est["libroActa"] = libro_nro
             est["folio"] = folio_acta_str
             est["fechaEgreso"] = fecha_acta_str
-            if def_s == "AUS":
-                est["situacion"] = "Ausente examen final"
-            elif def_s.isdigit() and int(def_s) < 7:
-                est["situacion"] = "Desaprobó examen final"
+        prom_rec, sit_rec = _calcular_situacion_y_promedio(est.get("notas", []), modulos_activos=modulos_activos_imp, nota_final=def_s)
+        if prom_rec:
+            est["promedioModulos"] = prom_rec
+        if def_s == "AUS":
+            est["situacion"] = "Ausente examen final"
+        elif def_s and def_s.isdigit() and int(def_s) < 7:
+            est["situacion"] = "Desaprobó examen final"
+        else:
+            est["situacion"] = sit_rec
         acta_estudiantes.append({
             "filaActa": 13 + idx_e,
             "filaRac": est["fila"],
