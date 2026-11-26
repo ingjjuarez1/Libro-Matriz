@@ -21,7 +21,9 @@ from backend.app.services.datos_service import (
     obtener_resumen, obtener_estadisticas, importar_excel_en_sistema, crear_curso_manual,
     sincronizar_cursos_locales, obtener_institucion_usuario,
     obtener_nomina_egresados, actualizar_encabezado_curso,
+    obtener_legajo_estudiante, guardar_documento_legajo_estudiante,
     _CURSOS_IMPORTADOS, _guardar_cursos_disco,
+    _LEGAJOS_ESTUDIANTES, _guardar_legajos_disco,
     _ENCABEZADO_DEMO, _ESTUDIANTES_DEMO, _ACTA_DEMO_MESA, _ACTA_DEMO_ESTUDIANTES
 )
 from backend.app.services.instalador_service import instalar_panel, importar_cursos_de_carpeta
@@ -511,6 +513,41 @@ async def api_actualizar_encabezado(request: Request) -> JSONResponse:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
 
 
+async def api_legajo_estudiante(request: Request) -> JSONResponse:
+    """Obtiene (GET) o sube/elimina (POST) documentos del legajo digital del alumno (DNI, Partida de Nacimiento, Título Primario/Secundario/Superior)."""
+    try:
+        id_curso = request.path_params.get("id_curso", "")
+        email = get_current_user_email(request)
+        s = sesion(email)
+        if request.method == "GET":
+            documento = request.query_params.get("documento", "")
+            res = obtener_legajo_estudiante(id_curso, documento, s)
+            return JSONResponse({"ok": True, "legajo": res})
+
+        body = await request.json()
+        documento = str(body.get("documento", "")).strip()
+        tipo_doc = str(body.get("tipo", "")).strip()
+        data_url = str(body.get("dataUrl", "")).strip()
+        nombre_archivo = str(body.get("nombreArchivo", "")).strip()
+        mime_type = str(body.get("mimeType", "")).strip()
+        nivel_titulo = str(body.get("nivelTitulo", "")).strip()
+        res = guardar_documento_legajo_estudiante(
+            id_curso=id_curso,
+            documento=documento,
+            tipo_doc=tipo_doc,
+            data_url=data_url,
+            nombre_archivo=nombre_archivo,
+            mime_type=mime_type,
+            nivel_titulo=nivel_titulo,
+            sesion_usr=s
+        )
+        return JSONResponse({"ok": True, "legajo": res})
+    except (AuthException, PermissionDeniedException) as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=403)
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+
+
 async def api_imprimir_analitico(request: Request) -> JSONResponse:
     """Registra la impresión única del certificado y lo bloquea para futuras impresiones."""
     try:
@@ -701,6 +738,7 @@ async def api_backup_sistema(request: Request) -> JSONResponse:
                 "fechaExportacion": ahora,
                 "exportadoPor": s.get("email", ""),
                 "cursosImportados": _CURSOS_IMPORTADOS,
+                "legajosEstudiantes": _LEGAJOS_ESTUDIANTES,
                 "solicitudesTitulos": _SOLICITUDES_CACHE,
                 "correlativosTitulos": {str(k): int(v) for k, v in _CORRELATIVO_POR_ANIO.items()},
                 "usuarios": usuarios_actuales,
@@ -749,6 +787,15 @@ async def api_backup_sistema(request: Request) -> JSONResponse:
             for sid, sobj in sols_bkp.items():
                 if isinstance(sobj, dict) and sobj.get("id"):
                     _SOLICITUDES_CACHE[sid] = sobj
+
+        legs_bkp = bkp.get("legajosEstudiantes")
+        if isinstance(legs_bkp, dict):
+            if modo == "reemplazar":
+                _LEGAJOS_ESTUDIANTES.clear()
+            for kl, vl in legs_bkp.items():
+                if isinstance(vl, dict):
+                    _LEGAJOS_ESTUDIANTES[kl] = vl
+            _guardar_legajos_disco()
 
         corr_bkp = bkp.get("correlativosTitulos")
         if isinstance(corr_bkp, dict):

@@ -35,8 +35,10 @@ from backend.app.services.excel_importer import (
 )
 
 _RUTA_CURSOS_DISCO = Path(__file__).resolve().parent.parent.parent / "data" / "cursos_importados.json"
+_RUTA_LEGAJOS_DISCO = Path(__file__).resolve().parent.parent.parent / "data" / "legajos_estudiantes.json"
 _RUTA_INSTITUCIONES = Path(__file__).resolve().parent.parent.parent.parent / "planillas" / "instituciones.json"
 _CURSOS_IMPORTADOS: Dict[str, Dict[str, Any]] = {}
+_LEGAJOS_ESTUDIANTES: Dict[str, Dict[str, Any]] = {}
 _INSTITUCIONES_CACHE: Optional[List[Dict[str, Any]]] = None
 _MANUAL_ID_LOCK = threading.Lock()
 _MANUAL_ID_SEQ = 0
@@ -118,7 +120,7 @@ def obtener_institucion_usuario(sesion_usr: Dict[str, Any]) -> Optional[Dict[str
 
 def _cargar_cursos_disco() -> None:
     """Carga en memoria los cursos importados o creados previamente desde disco."""
-    global _CURSOS_IMPORTADOS
+    global _CURSOS_IMPORTADOS, _LEGAJOS_ESTUDIANTES
     try:
         if _RUTA_CURSOS_DISCO.exists():
             contenido = json.loads(_RUTA_CURSOS_DISCO.read_text(encoding="utf-8"))
@@ -126,6 +128,138 @@ def _cargar_cursos_disco() -> None:
                 _CURSOS_IMPORTADOS.update(contenido)
     except Exception:
         pass
+    try:
+        if _RUTA_LEGAJOS_DISCO.exists():
+            contenido_leg = json.loads(_RUTA_LEGAJOS_DISCO.read_text(encoding="utf-8"))
+            if isinstance(contenido_leg, dict):
+                _LEGAJOS_ESTUDIANTES.update(contenido_leg)
+    except Exception:
+        pass
+
+
+def _guardar_legajos_disco() -> None:
+    """Persiste en disco la documentación (DNI, Partida de Nacimiento, Título Primario/Secundario/Superior) por alumno."""
+    try:
+        _RUTA_LEGAJOS_DISCO.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_path = tempfile.mkstemp(
+            prefix="legajos_tmp_",
+            suffix=".json",
+            dir=str(_RUTA_LEGAJOS_DISCO.parent)
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(_LEGAJOS_ESTUDIANTES, f, ensure_ascii=False, indent=2)
+            os.replace(tmp_path, _RUTA_LEGAJOS_DISCO)
+        except Exception:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+            raise
+    except Exception:
+        pass
+
+
+def _clave_legajo(id_curso: str, documento: str) -> str:
+    doc_n = re.sub(r"\D", "", str(documento or "")) or str(documento or "").strip()
+    return f"{id_curso}::{doc_n}"
+
+
+def obtener_resumen_legajo_estudiante(id_curso: str, documento: str) -> Dict[str, Any]:
+    """Devuelve el resumen liviano de qué documentos tiene subidos el alumno (sin incluir los base64 pesados)."""
+    k = _clave_legajo(id_curso, documento)
+    leg = _LEGAJOS_ESTUDIANTES.get(k) or {}
+    res: Dict[str, Any] = {}
+    for tipo_k in ("dni", "partidaNacimiento", "tituloBase"):
+        d_obj = leg.get(tipo_k)
+        if isinstance(d_obj, dict) and d_obj.get("dataUrl"):
+            res[tipo_k] = {
+                "cargado": True,
+                "nombreArchivo": d_obj.get("nombreArchivo", ""),
+                "mimeType": d_obj.get("mimeType", ""),
+                "nivelTitulo": d_obj.get("nivelTitulo", ""),
+                "fechaSubida": d_obj.get("fechaSubida", ""),
+                "subidoPor": d_obj.get("subidoPor", "")
+            }
+        else:
+            res[tipo_k] = {"cargado": False}
+    res["completo"] = bool(
+        res["dni"]["cargado"]
+        and res["partidaNacimiento"]["cargado"]
+        and res["tituloBase"]["cargado"]
+    )
+    res["cantidadCargados"] = sum(1 for tk in ("dni", "partidaNacimiento", "tituloBase") if res[tk]["cargado"])
+    return res
+
+
+def obtener_legajo_estudiante(id_curso: str, documento: str, sesion_usr: Dict[str, Any]) -> Dict[str, Any]:
+    """Devuelve el legajo completo (con archivos base64) de un estudiante para visualización/descarga."""
+    curso = buscar_curso(id_curso)
+    if not curso:
+        raise ValueError("Curso no encontrado.")
+    exigir_lectura(sesion_usr, curso)
+    k = _clave_legajo(id_curso, documento)
+    leg = _LEGAJOS_ESTUDIANTES.get(k) or {}
+    return {
+        "idCurso": id_curso,
+        "documento": str(documento).strip(),
+        "dni": leg.get("dni") or None,
+        "partidaNacimiento": leg.get("partidaNacimiento") or None,
+        "tituloBase": leg.get("tituloBase") or None,
+        "resumen": obtener_resumen_legajo_estudiante(id_curso, documento)
+    }
+
+
+def guardar_documento_legajo_estudiante(
+    id_curso: str,
+    documento: str,
+    tipo_doc: str,
+    data_url: str,
+    nombre_archivo: str,
+    mime_type: str,
+    nivel_titulo: str,
+    sesion_usr: Dict[str, Any]
+) -> Dict[str, Any]:
+    """Guarda o reemplaza un documento del legajo del alumno (dni, partidaNacimiento o tituloBase)."""
+    curso = buscar_curso(id_curso)
+    if not curso:
+        raise ValueError("Curso no encontrado.")
+    exigir_carga(sesion_usr, curso)
+    if tipo_doc not in ("dni", "partidaNacimiento", "tituloBase"):
+        raise ValueError(f"Tipo de documento no válido: '{tipo_doc}'.")
+
+    k = _clave_legajo(id_curso, documento)
+    if not data_url:
+        # Eliminar documento si se envía vacío
+        if k in _LEGAJOS_ESTUDIANTES and tipo_doc in _LEGAJOS_ESTUDIANTES[k]:
+            del _LEGAJOS_ESTUDIANTES[k][tipo_doc]
+            _guardar_legajos_disco()
+        return obtener_legajo_estudiante(id_curso, documento, sesion_usr)
+
+    ahora = datetime.datetime.now().strftime("%d/%m/%Y %H:%M")
+    usr_nom = sesion_usr.get("nombre") or sesion_usr.get("email", "")
+    entry = {
+        "tipo": tipo_doc,
+        "nombreArchivo": texto(nombre_archivo) or f"{tipo_doc}.jpg",
+        "mimeType": texto(mime_type) or "image/jpeg",
+        "nivelTitulo": texto(nivel_titulo) if tipo_doc == "tituloBase" else "",
+        "dataUrl": data_url,
+        "fechaSubida": ahora,
+        "subidoPor": usr_nom
+    }
+    _LEGAJOS_ESTUDIANTES.setdefault(k, {})[tipo_doc] = entry
+    _guardar_legajos_disco()
+
+    etiquetas = {
+        "dni": "Foto / Copia del DNI",
+        "partidaNacimiento": "Partida de Nacimiento",
+        "tituloBase": f"Título / Certificado ({nivel_titulo or 'Estudios'})"
+    }
+    registrar(
+        sesion_usr,
+        "Legajo Alumno",
+        f"{curso.get('oferta', '')} ({curso.get('cue', '')})",
+        f"DNI {documento}: subió {etiquetas.get(tipo_doc, tipo_doc)}"
+    )
+    return obtener_legajo_estudiante(id_curso, documento, sesion_usr)
 
 
 def _guardar_cursos_disco() -> None:
@@ -483,6 +617,7 @@ def leer_curso(id_archivo: str) -> Dict[str, Any]:
             sol_info = obtener_estado_estudiante(id_archivo, e.get("documento", ""))
             e["solicitudCertificado"] = sol_info
             e["notasCongeladas"] = (sol_info.get("estado") == EstadoCertificado.APROBADO)
+            e["legajo"] = obtener_resumen_legajo_estudiante(id_archivo, e.get("documento", ""))
             est_copia.append(e)
         return {
             "encabezado": datos_imp["encabezado"],
@@ -497,6 +632,7 @@ def leer_curso(id_archivo: str) -> Dict[str, Any]:
             sol_info = obtener_estado_estudiante(id_archivo, e.get("documento", ""))
             e["solicitudCertificado"] = sol_info
             e["notasCongeladas"] = (sol_info.get("estado") == EstadoCertificado.APROBADO)
+            e["legajo"] = obtener_resumen_legajo_estudiante(id_archivo, e.get("documento", ""))
             est_copia.append(e)
 
         return {
@@ -594,6 +730,7 @@ def leer_curso(id_archivo: str) -> Dict[str, Any]:
         sol_info = obtener_estado_estudiante(id_archivo, est.get("documento", ""))
         est["solicitudCertificado"] = sol_info
         est["notasCongeladas"] = (sol_info.get("estado") == EstadoCertificado.APROBADO)
+        est["legajo"] = obtener_resumen_legajo_estudiante(id_archivo, est.get("documento", ""))
 
     return {
         "encabezado": encabezado,

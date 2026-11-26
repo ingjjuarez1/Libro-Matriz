@@ -104,6 +104,7 @@ function _estadoAcademicoEstudiante(es) {
   }
 
   if (tieneDesaprobado) return 'DESAPROBADO';
+  if (!tieneAusenteExplicito && !tieneVacioEnActivo && cantCargadas > 0) return 'APROBADO';
   if (tieneAusenteExplicito || cantCargadas === 0 || tieneVacioEnActivo || nf === '') return 'AUSENTE';
   return 'APROBADO';
 }
@@ -568,6 +569,7 @@ function pintarCurso() {
     '<div class="pestanias" role="tablist">' +
       '<button role="tab" data-p="notas">Registro Anual de Calificaciones</button>' +
       '<button role="tab" data-p="acta">Acta de Examen</button>' +
+      '<button role="tab" data-p="legajo">Legajo del Alumno (DNI / Partida / Título)</button>' +
       '<button role="tab" data-p="analitico">Certificado</button>' +
       '<button role="tab" data-p="nomina">Nómina de Egresados</button>' +
       '<button role="tab" data-p="solicitudes">Circuito de Certificados</button>' +
@@ -668,6 +670,7 @@ function pintarPestania() {
   });
   if (estado.pestania === 'notas') { _configurarPaginaImpresion('oficio-horizontal'); pintarNotas(); }
   else if (estado.pestania === 'acta') { _configurarPaginaImpresion('a4-vertical'); pintarActa(); }
+  else if (estado.pestania === 'legajo') { _configurarPaginaImpresion('a4-vertical'); pintarLegajoAlumnos(); }
   else if (estado.pestania === 'analitico') { _configurarPaginaImpresion('a4-vertical'); pintarAnalitico(); }
   else if (estado.pestania === 'nomina') { _configurarPaginaImpresion('oficio-horizontal'); pintarNominaCurso(); }
   else if (estado.pestania === 'solicitudes') { _configurarPaginaImpresion('a4-vertical'); pintarSolicitudesCurso(); }
@@ -887,9 +890,11 @@ function pintarNotas() {
     var btnEditarEst = (!bloqueado)
       ? ' <button type="button" class="no-imprimir" style="background:none;border:none;cursor:pointer;font-size:12px;padding:0 3px;color:var(--azul)" title="Editar datos personales del alumno (Nombre, DNI, Fecha de Nac., Lugar)" onclick="mostrarModalNuevoEstudiante(' + es.fila + ')">✏️</button>'
       : '';
+    var cantLegRac = (es.legajo && es.legajo.cantidadCargados) || 0;
+    var btnLegajoRac = ' <button type="button" class="no-imprimir" style="background:none;border:none;cursor:pointer;font-size:11.5px;padding:0 3px;color:#0a8fd5;font-weight:700" title="Legajo del alumno: Foto del DNI, Partida de Nacimiento y Título Primario/Secundario/Superior (' + cantLegRac + '/3 cargados)" onclick="irALegajoAlumno(' + escJsArg(es.documento) + ')">📎' + (cantLegRac ? '(' + cantLegRac + '/3)' : '') + '</button>';
 
     return '<tr><td style="text-align:center">' + esc(es.orden) + '</td>' +
-      '<td class="col-nombre-est">' + esc(es.apellido) + ', ' + esc(es.nombres) + candado + btnEditarEst + '</td>' +
+      '<td class="col-nombre-est">' + esc(es.apellido) + ', ' + esc(es.nombres) + candado + btnEditarEst + btnLegajoRac + '</td>' +
       '<td style="text-align:center">' + esc(es.documento) + '</td>' +
       '<td style="text-align:center">' + esc(es.fechaNac || '—') + '</td>' +
       '<td style="text-align:center">' + esc(es.provincia || 'Jujuy') + '</td>' +
@@ -1483,6 +1488,9 @@ function pintarSolicitudesCurso() {
     var btnHistCurso = (sol.historial && sol.historial.length > 0)
       ? '<button type="button" class="boton suave" style="margin:0;padding:4px 8px;font-size:11.5px" title="Ver quién solicitó, observó o aprobó" onclick="verHistorialEstudianteCurso(' + escJsArg(es.documento) + ')">🕒 Historial (' + sol.historial.length + ')</button>'
       : '';
+    var legEst = es.legajo || {};
+    var cantLeg = legEst.cantidadCargados || 0;
+    var btnLegajoCurso = '<button type="button" class="boton suave" style="margin:0;padding:4px 8px;font-size:11.5px" title="Ver o subir Foto del DNI, Partida de Nacimiento y Título Primario/Secundario/Superior" onclick="irALegajoAlumno(' + escJsArg(es.documento) + ')">📎 Legajo (' + cantLeg + '/3)</button>';
 
     return '<tr>' +
       '<td style="text-align:center">' + esc(es.orden) + '</td>' +
@@ -1492,8 +1500,9 @@ function pintarSolicitudesCurso() {
       '<td style="text-align:center"><span class="badge-estado ' + badgeClass + '">' + esc(st) + '</span></td>' +
       '<td style="text-align:center;font-weight:bold">' + esc(sol.numeroCertificado || '—') + '</td>' +
       '<td style="text-align:center;white-space:nowrap">' +
-        '<div style="display:inline-flex;align-items:center;justify-content:center;gap:8px">' +
+        '<div style="display:inline-flex;align-items:center;justify-content:center;gap:6px">' +
           '<span style="display:inline-block;min-width:105px;text-align:center">' + accionHtml + '</span>' +
+          btnLegajoCurso +
           btnHistCurso +
           '<button class="boton suave" style="margin:0" onclick="verAnaliticoEstudiante(' + escJsArg(es.documento) + ')">Ver Analítico</button>' +
         '</div>' +
@@ -2757,6 +2766,9 @@ async function verBandejaTitulos() {
         : '';
       var histCount = (s.historial && s.historial.length) ? s.historial.length : 1;
       var verHistBtn = ' <button class="boton suave" style="padding:4px 8px;font-size:12px" title="Ver historial de quién solicitó, observó o aprobó" onclick="verHistorialSolicitudBandeja(' + escJsArg(s.id) + ')">🕒 Historial (' + histCount + ')</button>';
+      var verLegajoBandejaBtn = s.idCurso
+        ? ' <button class="boton suave" style="padding:4px 8px;font-size:12px" title="Ver Foto del DNI, Partida de Nacimiento y Título del alumno" onclick="abrirModalLegajoBandeja(' + escJsArg(s.idCurso) + ', ' + escJsArg(s.documento) + ', ' + escJsArg(s.estudiante) + ')">📎 Legajo</button>'
+        : '';
 
       return '<tr>' +
         '<td style="text-align:center">' + checkHtml + '</td>' +
@@ -2767,6 +2779,7 @@ async function verBandejaTitulos() {
         '<td style="text-align:center"><span class="badge-estado ' + badgeClass + '">' + esc(s.estado) + '</span>' + detalleEstado + '</td>' +
         '<td style="text-align:center;white-space:nowrap">' +
           accionesHtml +
+          verLegajoBandejaBtn +
           verRacBtn +
           notaRetiroFilaBtn +
           verHistBtn +
@@ -4121,5 +4134,341 @@ async function mostrarModalBackup() {
         problema(e);
       }
     });
+  }
+}
+
+// ---------- PESTAÑA: LEGAJO DIGITAL DEL ALUMNO (DNI, PARTIDA DE NACIMIENTO Y TÍTULO BASE) ----------
+function irALegajoAlumno(documento) {
+  estado.docLegajoSeleccionado = String(documento || '').trim();
+  estado.pestania = 'legajo';
+  pintarPestania();
+}
+
+function _leerArchivoParaLegajo(file) {
+  return new Promise(function (resolve, reject) {
+    if (!file) { reject(new Error('No se seleccionó archivo.')); return; }
+    var tipo = String(file.type || '').toLowerCase();
+    // Si es PDF o imagen pequeña, leer directo como DataURL; si es imagen grande, comprimir en canvas para carga rápida
+    if (tipo.indexOf('image/') === 0 && tipo.indexOf('svg') === -1 && file.size > 450 * 1024) {
+      var readerImg = new FileReader();
+      readerImg.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var maxDim = 1500;
+          var w = img.width || 1000;
+          var h = img.height || 1000;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          var outUrl = canvas.toDataURL('image/jpeg', 0.84);
+          resolve({ dataUrl: outUrl, mimeType: 'image/jpeg', nombreArchivo: file.name });
+        };
+        img.onerror = function () {
+          resolve({ dataUrl: String(readerImg.result || ''), mimeType: tipo || 'image/jpeg', nombreArchivo: file.name });
+        };
+        img.src = String(readerImg.result || '');
+      };
+      readerImg.onerror = function () { reject(new Error('No se pudo leer la imagen.')); };
+      readerImg.readAsDataURL(file);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      resolve({
+        dataUrl: String(reader.result || ''),
+        mimeType: tipo || 'application/octet-stream',
+        nombreArchivo: file.name
+      });
+    };
+    reader.onerror = function () { reject(new Error('No se pudo leer el archivo seleccionado.')); };
+    reader.readAsDataURL(file);
+  });
+}
+
+function _renderVistaPreviaDocLegajo(docObj, tituloDoc) {
+  if (!docObj || !docObj.dataUrl) {
+    return '<div style="border:1px dashed var(--borde);border-radius:6px;padding:18px;text-align:center;color:var(--suave);font-size:12px;margin:10px 0;background:#ffffff">' +
+      'Todavía no se subió archivo para <b>' + esc(tituloDoc) + '</b>.' +
+    '</div>';
+  }
+  var mime = String(docObj.mimeType || '').toLowerCase();
+  var esImg = mime.indexOf('image/') === 0 || String(docObj.dataUrl).indexOf('data:image/') === 0;
+  var previewHtml = esImg
+    ? '<div style="text-align:center;margin:8px 0">' +
+        '<img src="' + esc(docObj.dataUrl) + '" alt="' + esc(tituloDoc) + '" style="max-width:100%;max-height:210px;border:1px solid var(--borde);border-radius:6px;cursor:pointer;object-fit:contain;background:#fff" onclick="verDocumentoLegajoAmpliado(' + escJsArg(docObj.dataUrl) + ', ' + escJsArg(tituloDoc) + ', ' + escJsArg(docObj.nombreArchivo || '') + ')" title="Clic para ampliar">' +
+      '</div>'
+    : '<div style="padding:12px;border:1px solid var(--borde);border-radius:6px;text-align:center;margin:8px 0;background:#ffffff">' +
+        '📄 <b>' + esc(docObj.nombreArchivo || 'Documento PDF') + '</b>' +
+      '</div>';
+
+  return previewHtml +
+    '<div style="font-size:11.5px;color:#137333;margin-bottom:6px">' +
+      '✅ <b>Cargado:</b> ' + esc(docObj.nombreArchivo || 'Archivo') +
+      (docObj.nivelTitulo ? ' · <b>Nivel:</b> ' + esc(docObj.nivelTitulo) : '') +
+      (docObj.fechaSubida ? '<br><span style="color:var(--suave)">Subido el ' + esc(docObj.fechaSubida) + (docObj.subidoPor ? ' por ' + esc(docObj.subidoPor) : '') + '</span>' : '') +
+    '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+      '<button type="button" class="boton suave" style="padding:4px 10px;font-size:11.5px" onclick="verDocumentoLegajoAmpliado(' + escJsArg(docObj.dataUrl) + ', ' + escJsArg(tituloDoc) + ', ' + escJsArg(docObj.nombreArchivo || '') + ')">🔍 Ver / Descargar</button>' +
+    '</div>';
+}
+
+function verDocumentoLegajoAmpliado(dataUrl, titulo, nombreArchivo) {
+  cerrarModal();
+  var esImg = String(dataUrl || '').indexOf('data:image/') === 0;
+  var modal = document.createElement('div');
+  modal.className = 'modal-backdrop';
+  modal.id = 'modalActivo';
+  modal.innerHTML =
+    '<div class="modal-caja" style="max-width:860px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">' +
+        '<h2 style="margin:0">' + esc(titulo) + (nombreArchivo ? ' · ' + esc(nombreArchivo) : '') + '</h2>' +
+        '<div style="display:flex;gap:8px">' +
+          '<a class="boton" style="background:#0a8fd5;color:#fff;text-decoration:none" href="' + esc(dataUrl) + '" download="' + esc(nombreArchivo || 'documento_legajo') + '">💾 Descargar Archivo</a>' +
+          '<button type="button" class="boton suave" onclick="cerrarModal()">Cerrar ✕</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="text-align:center;max-height:74vh;overflow:auto;border:1px solid var(--borde);border-radius:6px;padding:10px;background:#ffffff">' +
+        (esImg
+          ? '<img src="' + esc(dataUrl) + '" alt="' + esc(titulo) + '" style="max-width:100%;height:auto">'
+          : '<iframe src="' + esc(dataUrl) + '" style="width:100%;height:68vh;border:none"></iframe>') +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(modal);
+}
+
+async function abrirModalLegajoBandeja(idCurso, documento, nombreEstudiante) {
+  cerrarModal();
+  avisar('Cargando legajo digital del alumno…');
+  try {
+    var r = await llamar('/api/curso/' + encodeURIComponent(idCurso) + '/legajo?documento=' + encodeURIComponent(documento));
+    var leg = r.legajo || {};
+    var modal = document.createElement('div');
+    modal.className = 'modal-backdrop';
+    modal.id = 'modalActivo';
+    modal.innerHTML =
+      '<div class="modal-caja" style="max-width:880px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+          '<h2 style="margin:0">📎 Legajo Digital del Alumno · ' + esc(nombreEstudiante) + ' (DNI ' + esc(documento) + ')</h2>' +
+          '<button type="button" class="boton suave" onclick="cerrarModal()">Cerrar ✕</button>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px">' +
+          '<div style="border:1px solid var(--borde);border-radius:8px;padding:12px;background:#ffffff">' +
+            '<h3 style="margin:0 0 6px;font-size:14px">🪪 1. Foto / Copia del DNI</h3>' +
+            _renderVistaPreviaDocLegajo(leg.dni, 'DNI de ' + nombreEstudiante) +
+          '</div>' +
+          '<div style="border:1px solid var(--borde);border-radius:8px;padding:12px;background:#ffffff">' +
+            '<h3 style="margin:0 0 6px;font-size:14px">📜 2. Partida de Nacimiento</h3>' +
+            _renderVistaPreviaDocLegajo(leg.partidaNacimiento, 'Partida de Nacimiento de ' + nombreEstudiante) +
+          '</div>' +
+          '<div style="border:1px solid var(--borde);border-radius:8px;padding:12px;background:#ffffff">' +
+            '<h3 style="margin:0 0 6px;font-size:14px">🎓 3. Título Base (' + esc((leg.tituloBase && leg.tituloBase.nivelTitulo) || 'Primario / Secundario / Superior') + ')</h3>' +
+            _renderVistaPreviaDocLegajo(leg.tituloBase, 'Título de ' + nombreEstudiante) +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+  } catch (e) {
+    problema(e);
+  }
+}
+
+async function pintarLegajoAlumnos() {
+  var d = estado.datos;
+  if (!d || !Array.isArray(d.estudiantes) || !d.estudiantes.length) {
+    $('panel').innerHTML = '<div class="vacio">El curso todavía no tiene estudiantes cargados.</div>';
+    return;
+  }
+  var editable = Boolean(d.puedeCargar || (estado.sesion && estado.sesion.puedeCargar));
+  var docSel = estado.docLegajoSeleccionado;
+  var estActual = d.estudiantes.find(function (e) { return String(e.documento) === String(docSel); }) || d.estudiantes[0];
+  estado.docLegajoSeleccionado = estActual.documento;
+
+  var pestaniasAlumnosHtml = d.estudiantes.map(function (e) {
+    var activo = String(e.documento) === String(estActual.documento);
+    var legRes = e.legajo || {};
+    var cant = legRes.cantidadCargados || 0;
+    var iconoEstado = cant === 3 ? '✅' : (cant > 0 ? '📎' : '⚪');
+    return '<button type="button" class="boton ' + (activo ? '' : 'suave') + '" ' +
+      'style="padding:6px 10px;font-size:12px;text-align:left;' + (activo ? 'background:#0a8fd5;color:#fff;border-color:#0a8fd5' : '') + '" ' +
+      'data-legajo-doc="' + esc(e.documento) + '">' +
+        iconoEstado + ' <b>' + esc(e.orden) + '. ' + esc(e.apellido) + '</b>, ' + esc(e.nombres) +
+        ' <small>(' + cant + '/3)</small>' +
+      '</button>';
+  }).join('');
+
+  $('panel').innerHTML =
+    '<h2 style="font-size:16px;margin:0 0 6px">Legajo Digital por Alumno (DNI, Partida de Nacimiento y Título Primario / Secundario / Superior)</h2>' +
+    '<p style="font-size:12.5px;color:#112a46;margin:0 0 12px">' +
+      'Seleccioná la pestaña del alumno para subir o consultar su <b>1) Foto del DNI</b>, <b>2) Partida de Nacimiento</b> y <b>3) Título o Certificado de Estudios (Primario, Secundario o Superior)</b>. Esta documentación también queda visible para que <b>Dirección de Títulos</b> la chequee.' +
+    '</p>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px;border:1px solid var(--borde);border-radius:8px;margin-bottom:14px;background:#ffffff;max-height:145px;overflow-y:auto">' +
+      pestaniasAlumnosHtml +
+    '</div>' +
+    '<div id="cajaDetalleLegajoAlumno"><div class="cargando">Cargando documentación de ' + esc(estActual.apellido) + ', ' + esc(estActual.nombres) + '…</div></div>';
+
+  Array.prototype.forEach.call($('panel').querySelectorAll('[data-legajo-doc]'), function (btn) {
+    btn.addEventListener('click', function () {
+      estado.docLegajoSeleccionado = btn.dataset.legajoDoc;
+      pintarLegajoAlumnos();
+    });
+  });
+
+  try {
+    var r = await llamar('/api/curso/' + encodeURIComponent(estado.curso.id) + '/legajo?documento=' + encodeURIComponent(estActual.documento));
+    var leg = r.legajo || {};
+    estActual.legajo = leg.resumen || { cantidadCargados: 0, completo: false };
+
+    var nivelActualTitulo = (leg.tituloBase && leg.tituloBase.nivelTitulo) || estActual.acreditaCon || estActual.nivel || 'Primario';
+    var opcionesNivelTitulo = ['Primario', 'Secundario', 'Ciclo Básico Secundario', 'Superior'].map(function (nv) {
+      var sel = String(nivelActualTitulo).toLowerCase().indexOf(nv.toLowerCase()) !== -1 ? ' selected' : '';
+      return '<option value="' + esc(nv) + '"' + sel + '>' + esc(nv) + '</option>';
+    }).join('');
+
+    var nombreComp = (estActual.apellido || '') + ', ' + (estActual.nombres || '');
+    var condAcad = _estadoAcademicoEstudiante(estActual);
+    var stCert = (estActual.solicitudCertificado && estActual.solicitudCertificado.estado) || 'No solicitado';
+
+    var btnSolicitarDesdeLegajo = '';
+    if (editable && condAcad === 'APROBADO') {
+      if (stCert === 'No solicitado') {
+        btnSolicitarDesdeLegajo = '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" onclick="solicitarCertificadoEstudiante(' + escJsArg(estActual.documento) + ', \'legajo\')">📤 Solicitar Certificado y Enviar a Títulos</button>';
+      } else if (stCert === 'Observado') {
+        btnSolicitarDesdeLegajo = '<button type="button" class="boton" style="background:#e37400;color:#fff" onclick="solicitarCertificadoEstudiante(' + escJsArg(estActual.documento) + ', \'legajo\')">📤 Reenviar a Dirección de Títulos</button>';
+      } else if (stCert === 'Pendiente') {
+        btnSolicitarDesdeLegajo = '<span class="badge-estado badge-pendiente">⏳ Enviado a Dirección de Títulos</span>';
+      } else if (stCert === 'Aprobado') {
+        btnSolicitarDesdeLegajo = '<span class="badge-estado badge-aprobado">✅ Certificado Aprobado (' + esc(estActual.solicitudCertificado.numeroCertificado || '') + ')</span>';
+      }
+    }
+
+    $('cajaDetalleLegajoAlumno').innerHTML =
+      '<div style="border:1px solid var(--borde);border-radius:8px;padding:14px 16px;background:#ffffff;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">' +
+        '<div>' +
+          '<div style="font-size:15px;font-weight:700;color:#112a46">👤 Alumno N° ' + esc(estActual.orden) + ': ' + esc(nombreComp) + '</div>' +
+          '<div style="font-size:12.5px;color:var(--suave);margin-top:2px">' +
+            '<b>DNI:</b> ' + esc(estActual.documento) + ' &nbsp;·&nbsp; ' +
+            '<b>Fecha Nac.:</b> ' + esc(estActual.fechaNac || '—') + ' &nbsp;·&nbsp; ' +
+            '<b>Lugar:</b> ' + esc(estActual.provincia || 'Jujuy') + ' (' + esc(estActual.pais || 'Argentina') + ') &nbsp;·&nbsp; ' +
+            '<b>Acredita con:</b> ' + esc(estActual.acreditaCon || estActual.nivel || 'Primaria Completa') +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+          '<span class="badge-estado ' + ((leg.resumen && leg.resumen.completo) ? 'badge-aprobado' : 'badge-no-solicitado') + '">' +
+            'Documentación: ' + ((leg.resumen && leg.resumen.cantidadCargados) || 0) + ' de 3 archivos' +
+          '</span>' +
+          btnSolicitarDesdeLegajo +
+        '</div>' +
+      '</div>' +
+
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">' +
+        // 1. Foto del DNI
+        '<div style="border:1px solid var(--borde);border-radius:8px;padding:14px;background:#ffffff">' +
+          '<h3 style="margin:0 0 4px;font-size:14.5px;color:#112a46">🪪 1. Foto del DNI</h3>' +
+          '<p style="font-size:12px;color:var(--suave);margin:0 0 8px">Subí la foto o escaneo del Documento Nacional de Identidad del alumno (JPG, PNG o PDF).</p>' +
+          _renderVistaPreviaDocLegajo(leg.dni, 'Foto del DNI · ' + nombreComp) +
+          (editable
+            ? '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--borde)">' +
+                '<input type="file" id="inpFileLegajoDni" accept="image/*,.pdf,application/pdf" style="width:100%;font-size:12px;margin-bottom:8px">' +
+                '<div style="display:flex;gap:6px">' +
+                  '<button type="button" class="boton" style="background:#0a8fd5;color:#fff;width:100%" id="btnSubirLegajoDni">⬆️ Subir Foto del DNI</button>' +
+                  (leg.dni ? '<button type="button" class="boton suave" style="color:var(--mal);border-color:var(--mal)" id="btnBorrarLegajoDni" title="Quitar archivo">🗑️</button>' : '') +
+                '</div>' +
+              '</div>'
+            : '') +
+        '</div>' +
+
+        // 2. Partida de Nacimiento
+        '<div style="border:1px solid var(--borde);border-radius:8px;padding:14px;background:#ffffff">' +
+          '<h3 style="margin:0 0 4px;font-size:14.5px;color:#112a46">📜 2. Partida de Nacimiento</h3>' +
+          '<p style="font-size:12px;color:var(--suave);margin:0 0 8px">Subí la foto o escaneo del Acta / Partida de Nacimiento del alumno (JPG, PNG o PDF).</p>' +
+          _renderVistaPreviaDocLegajo(leg.partidaNacimiento, 'Partida de Nacimiento · ' + nombreComp) +
+          (editable
+            ? '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--borde)">' +
+                '<input type="file" id="inpFileLegajoPartida" accept="image/*,.pdf,application/pdf" style="width:100%;font-size:12px;margin-bottom:8px">' +
+                '<div style="display:flex;gap:6px">' +
+                  '<button type="button" class="boton" style="background:#0a8fd5;color:#fff;width:100%" id="btnSubirLegajoPartida">⬆️ Subir Partida de Nacimiento</button>' +
+                  (leg.partidaNacimiento ? '<button type="button" class="boton suave" style="color:var(--mal);border-color:var(--mal)" id="btnBorrarLegajoPartida" title="Quitar archivo">🗑️</button>' : '') +
+                '</div>' +
+              '</div>'
+            : '') +
+        '</div>' +
+
+        // 3. Título Primario, Secundario o Superior
+        '<div style="border:1px solid var(--borde);border-radius:8px;padding:14px;background:#ffffff">' +
+          '<h3 style="margin:0 0 4px;font-size:14.5px;color:#112a46">🎓 3. Título Primario, Secundario o Superior</h3>' +
+          '<p style="font-size:12px;color:var(--suave);margin:0 0 8px">Seleccioná el nivel que acredita y subí la foto o PDF del Título o Certificado de Estudios.</p>' +
+          _renderVistaPreviaDocLegajo(leg.tituloBase, 'Título (' + ((leg.tituloBase && leg.tituloBase.nivelTitulo) || 'Estudios') + ') · ' + nombreComp) +
+          (editable
+            ? '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--borde)">' +
+                '<label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px">Tipo de Título que presenta:' +
+                  '<select id="selNivelTituloLegajo" style="width:100%;margin-top:3px">' + opcionesNivelTitulo + '</select>' +
+                '</label>' +
+                '<input type="file" id="inpFileLegajoTitulo" accept="image/*,.pdf,application/pdf" style="width:100%;font-size:12px;margin-bottom:8px">' +
+                '<div style="display:flex;gap:6px">' +
+                  '<button type="button" class="boton" style="background:#0a8fd5;color:#fff;width:100%" id="btnSubirLegajoTitulo">⬆️ Subir Título</button>' +
+                  (leg.tituloBase ? '<button type="button" class="boton suave" style="color:var(--mal);border-color:var(--mal)" id="btnBorrarLegajoTitulo" title="Quitar archivo">🗑️</button>' : '') +
+                '</div>' +
+              '</div>'
+            : '') +
+        '</div>' +
+      '</div>';
+
+    async function _subirDoc(tipo, inputId, nivelId) {
+      var inp = $(inputId);
+      if (!inp || !inp.files || !inp.files.length) {
+        avisar('Seleccioná primero la foto o archivo PDF desde tu computadora o celular.', 'error');
+        return;
+      }
+      var nv = nivelId && $(nivelId) ? $(nivelId).value : '';
+      avisar('Subiendo documento al legajo de ' + nombreComp + '…');
+      try {
+        var infoArchivo = await _leerArchivoParaLegajo(inp.files[0]);
+        await llamar('/api/curso/' + encodeURIComponent(estado.curso.id) + '/legajo', 'POST', {
+          documento: estActual.documento,
+          tipo: tipo,
+          dataUrl: infoArchivo.dataUrl,
+          nombreArchivo: infoArchivo.nombreArchivo,
+          mimeType: infoArchivo.mimeType,
+          nivelTitulo: nv
+        });
+        avisar('¡Documento guardado en el legajo de ' + nombreComp + '!', 'ok');
+        pintarLegajoAlumnos();
+      } catch (err) {
+        problema(err);
+      }
+    }
+
+    async function _borrarDoc(tipo, etiqueta) {
+      if (!confirm('¿Quitar ' + etiqueta + ' del legajo de ' + nombreComp + '?')) return;
+      try {
+        await llamar('/api/curso/' + encodeURIComponent(estado.curso.id) + '/legajo', 'POST', {
+          documento: estActual.documento,
+          tipo: tipo,
+          dataUrl: ''
+        });
+        avisar('Archivo eliminado del legajo.', 'ok');
+        pintarLegajoAlumnos();
+      } catch (err) {
+        problema(err);
+      }
+    }
+
+    if ($('btnSubirLegajoDni')) $('btnSubirLegajoDni').addEventListener('click', function () { _subirDoc('dni', 'inpFileLegajoDni', null); });
+    if ($('btnSubirLegajoPartida')) $('btnSubirLegajoPartida').addEventListener('click', function () { _subirDoc('partidaNacimiento', 'inpFileLegajoPartida', null); });
+    if ($('btnSubirLegajoTitulo')) $('btnSubirLegajoTitulo').addEventListener('click', function () { _subirDoc('tituloBase', 'inpFileLegajoTitulo', 'selNivelTituloLegajo'); });
+
+    if ($('btnBorrarLegajoDni')) $('btnBorrarLegajoDni').addEventListener('click', function () { _borrarDoc('dni', 'la Foto del DNI'); });
+    if ($('btnBorrarLegajoPartida')) $('btnBorrarLegajoPartida').addEventListener('click', function () { _borrarDoc('partidaNacimiento', 'la Partida de Nacimiento'); });
+    if ($('btnBorrarLegajoTitulo')) $('btnBorrarLegajoTitulo').addEventListener('click', function () { _borrarDoc('tituloBase', 'el Título'); });
+  } catch (e) {
+    problema(e);
   }
 }

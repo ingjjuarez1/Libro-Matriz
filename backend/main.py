@@ -36,6 +36,7 @@ from backend.app.routers.api import (
     api_listar_solicitudes, api_crear_solicitud, api_aprobar_solicitud,
     api_observar_solicitud, api_aprobar_lote_solicitudes,
     api_aprobar_titulos_curso, api_nomina_egresados, api_actualizar_encabezado,
+    api_legajo_estudiante,
     api_validar_certificado, pagina_validar_certificado, api_backup_sistema
 )
 from backend.app.services.google_service import google_client
@@ -89,6 +90,7 @@ routes = [
     Route("/api/solicitudes/{id_solicitud}/observar", endpoint=api_observar_solicitud, methods=["POST"]),
     Route("/api/curso/{id_curso}/aprobar-titulos", endpoint=api_aprobar_titulos_curso, methods=["POST"]),
     Route("/api/curso/{id_curso}/encabezado", endpoint=api_actualizar_encabezado, methods=["POST"]),
+    Route("/api/curso/{id_curso}/legajo", endpoint=api_legajo_estudiante, methods=["GET", "POST"]),
     Route("/api/nomina", endpoint=api_nomina_egresados, methods=["GET"]),
     Route("/api/validar-certificado", endpoint=api_validar_certificado, methods=["GET"]),
     Route("/validar", endpoint=pagina_validar_certificado, methods=["GET"]),
