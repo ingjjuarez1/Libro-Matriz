@@ -782,7 +782,7 @@ function pintarNotas() {
   var hayCongelados = false;
   var cantElegiblesSinAprobar = 0;
   var cantElegiblesParaSolicitarRac = 0;
-  var mostrarColCertRac = Boolean(esTitulos || editable);
+  var mostrarColCertRac = true;
   var filas = d.estudiantes.map(function (es) {
     if (es.notasCongeladas) hayCongelados = true;
     var bloqueado = !editable || es.notasCongeladas;
@@ -884,6 +884,27 @@ function pintarNotas() {
           celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
             '<button type="button" class="boton" style="padding:3px 8px;font-size:11px;background:#0a8fd5;color:#fff" title="Solicitar certificado y enviar a Dirección de Títulos para chequeo" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ', \'notas\')">📤 Solicitar Certificado</button></td>';
         }
+      } else {
+        // Modo consulta (Directivo): puede ver el estado y abrir el Certificado, sin modificar
+        if (condAcadRac !== 'APROBADO') {
+          if (condAcadRac === 'DESAPROBADO') {
+            celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap"><span class="badge-estado badge-observado">DESAPROBADO</span></td>';
+          } else {
+            celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap"><span class="badge-estado badge-no-solicitado">AUSENTE</span></td>';
+          }
+        } else if (estCert === 'Aprobado') {
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
+            '<span class="badge-estado badge-aprobado" style="cursor:pointer" title="Clic para ver Certificado N° ' + esc(solEst.numeroCertificado || '') + '" onclick="verAnaliticoEstudiante(' + escJsArg(es.documento) + ')">APROBADO</span></td>';
+        } else if (estCert === 'Pendiente') {
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
+            '<span style="color:#b06000;font-weight:700;font-size:11px;cursor:pointer" title="Clic para ver Certificado" onclick="verAnaliticoEstudiante(' + escJsArg(es.documento) + ')">⏳ En Títulos</span></td>';
+        } else if (estCert === 'Observado') {
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
+            '<span class="badge-estado badge-observado" style="cursor:pointer" title="Clic para ver Certificado" onclick="verAnaliticoEstudiante(' + escJsArg(es.documento) + ')">OBSERVADO</span></td>';
+        } else {
+          celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
+            '<button type="button" class="boton suave" style="padding:3px 8px;font-size:11px" onclick="verAnaliticoEstudiante(' + escJsArg(es.documento) + ')">👁️ Ver Certificado</button></td>';
+        }
       }
     }
 
@@ -891,7 +912,9 @@ function pintarNotas() {
       ? ' <button type="button" class="no-imprimir" style="background:none;border:none;cursor:pointer;font-size:12px;padding:0 3px;color:var(--azul)" title="Editar datos personales del alumno (Nombre, DNI, Fecha de Nac., Lugar)" onclick="mostrarModalNuevoEstudiante(' + es.fila + ')">✏️</button>'
       : '';
     var cantLegRac = (es.legajo && es.legajo.cantidadCargados) || 0;
-    var btnLegajoRac = ' <button type="button" class="no-imprimir" style="background:none;border:none;cursor:pointer;font-size:11.5px;padding:0 3px;color:#0a8fd5;font-weight:700" title="Legajo del alumno: Foto del DNI, Partida de Nacimiento y Título Primario/Secundario/Superior (' + cantLegRac + '/3 cargados)" onclick="irALegajoAlumno(' + escJsArg(es.documento) + ')">📎' + (cantLegRac ? '(' + cantLegRac + '/3)' : '') + '</button>';
+    var btnLegajoRac = esTitulos
+      ? ' <button type="button" class="no-imprimir" style="background:none;border:none;cursor:pointer;font-size:11.5px;padding:0 3px;color:#0a8fd5;font-weight:700" title="Doble Pantalla: Ver RAC + Archivos del Alumno (DNI, Partida de Nacimiento y Título)" onclick="abrirModalControlDoblePantallaTitulos(' + escJsArg(estado.curso ? estado.curso.id : '') + ', ' + escJsArg(es.documento) + ')">🖥️📎(' + cantLegRac + '/3)</button>'
+      : ' <button type="button" class="no-imprimir" style="background:none;border:none;cursor:pointer;font-size:11.5px;padding:0 3px;color:#0a8fd5;font-weight:700" title="Legajo del alumno: Foto del DNI, Partida de Nacimiento y Título Primario/Secundario/Superior (' + cantLegRac + '/3 cargados)" onclick="irALegajoAlumno(' + escJsArg(es.documento) + ')">📎' + (cantLegRac ? '(' + cantLegRac + '/3)' : '') + '</button>';
 
     return '<tr><td style="text-align:center">' + esc(es.orden) + '</td>' +
       '<td class="col-nombre-est">' + esc(es.apellido) + ', ' + esc(es.nombres) + candado + btnEditarEst + btnLegajoRac + '</td>' +
@@ -1419,6 +1442,7 @@ async function aprobarTitulosCurso(documentos, pestaniaDestino) {
 function pintarSolicitudesCurso() {
   var d = estado.datos;
   var esTitulos = Boolean(estado.sesion && estado.sesion.esTitulos);
+  var puedeSolicitarEst = Boolean(estado.sesion && (estado.sesion.puedeCargar || estado.sesion.verTodo));
   var cantElegiblesPend = 0;
 
   var filas = d.estudiantes.map(function (es) {
@@ -1456,13 +1480,22 @@ function pintarSolicitudesCurso() {
       if (st === 'Pendiente' && sol.idSolicitud) {
         accionHtml += ' <button type="button" class="boton suave" style="padding:2px 6px;font-size:11px;color:var(--mal);border-color:var(--mal)" onclick="abrirModalObservar(' + escJsArg(sol.idSolicitud) + ', ' + escJsArg(nombreEst) + ', true)">Observar</button>';
       }
-    } else {
+    } else if (puedeSolicitarEst) {
       if (st === 'No solicitado') {
         accionHtml = '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" title="Solicitar certificado y enviar a Dirección de Títulos para chequeo" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ')">📤 Solicitar Certificado</button>';
       } else if (st === 'Pendiente') {
         accionHtml = '<span style="color:#b06000;font-weight:600">' + (sol.esDuplicado ? '⏳ Duplicado en revisión por Títulos' : '⏳ En revisión por Títulos') + '</span>';
       } else if (st === 'Observado') {
         accionHtml = '<button type="button" class="boton" style="background:#e37400" title="Reenviar solicitud corregida a Dirección de Títulos" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ')">📤 Reenviar a Títulos</button>';
+      }
+    } else {
+      // Rol Directivo (solo consulta, no modifica solicitudes)
+      if (st === 'Pendiente') {
+        accionHtml = '<span style="color:#b06000;font-weight:600">' + (sol.esDuplicado ? '⏳ Duplicado en Títulos' : '⏳ En revisión por Títulos') + '</span>';
+      } else if (st === 'Observado') {
+        accionHtml = '<span class="badge-estado badge-observado">OBSERVADO</span>';
+      } else {
+        accionHtml = '<span class="badge-estado badge-no-solicitado">PENDIENTE DE ENVÍO</span>';
       }
     }
 
@@ -1490,7 +1523,9 @@ function pintarSolicitudesCurso() {
       : '';
     var legEst = es.legajo || {};
     var cantLeg = legEst.cantidadCargados || 0;
-    var btnLegajoCurso = '<button type="button" class="boton suave" style="margin:0;padding:4px 8px;font-size:11.5px" title="Ver o subir Foto del DNI, Partida de Nacimiento y Título Primario/Secundario/Superior" onclick="irALegajoAlumno(' + escJsArg(es.documento) + ')">📎 Legajo (' + cantLeg + '/3)</button>';
+    var btnLegajoCurso = esTitulos
+      ? '<button type="button" class="boton suave" style="margin:0;padding:4px 8px;font-size:11.5px;border-color:#0a8fd5;color:#0a8fd5" title="Control en Doble Pantalla: RAC + Archivos del Alumno (DNI, Partida y Título)" onclick="abrirModalControlDoblePantallaTitulos(' + escJsArg(estado.curso ? estado.curso.id : '') + ', ' + escJsArg(es.documento) + ')">🖥️ Controlar RAC + Legajo (' + cantLeg + '/3)</button>'
+      : '<button type="button" class="boton suave" style="margin:0;padding:4px 8px;font-size:11.5px" title="Ver o subir Foto del DNI, Partida de Nacimiento y Título Primario/Secundario/Superior" onclick="irALegajoAlumno(' + escJsArg(es.documento) + ')">📎 Legajo (' + cantLeg + '/3)</button>';
 
     return '<tr>' +
       '<td style="text-align:center">' + esc(es.orden) + '</td>' +
@@ -2376,6 +2411,7 @@ function pintarAnalitico() {
     return '<option value="' + esc(e.documento) + '">' + esc(e.apellido) + ', ' +
            esc(e.nombres) + '</option>';
   }).join('');
+  var puedePedirDupTop = Boolean(estado.sesion && (estado.sesion.puedeCargar || estado.sesion.puedeAprobarTitulos || estado.sesion.verTodo));
 
   $('panel').innerHTML =
     '<h2 style="font-size:16px;margin:0 0 10px">Certificado</h2>' +
@@ -2384,7 +2420,7 @@ function pintarAnalitico() {
       '<label style="display:flex;align-items:center;gap:6px">Emisión: <input type="date" id="fecha"></label>' +
       '<button class="boton" id="generar" style="background:#1F4E78">Ver el certificado</button>' +
       '<button class="boton suave" id="imprimir" disabled style="opacity:0.5;cursor:not-allowed">Imprimir</button>' +
-      '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" onclick="abrirSelectorDuplicadoCurso()" title="Iniciar pedido de Certificado Duplicado a Dirección de Títulos">📄 Solicitar Duplicado</button>' +
+      (puedePedirDupTop ? '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" onclick="abrirSelectorDuplicadoCurso()" title="Iniciar pedido de Certificado Duplicado a Dirección de Títulos">📄 Solicitar Duplicado</button>' : '') +
       '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" onclick="abrirModalNotaElevacionTitulos()" title="Generar Nota de Elevación cuando todos los egresados del espacio estén en condiciones de imprimir el certificado">📝 Nota de Elevación (Firma Director/a)</button>' +
     '</div>' +
     '<div id="bannerEstadoAnalitico"></div>' +
@@ -2767,7 +2803,7 @@ async function verBandejaTitulos() {
       var histCount = (s.historial && s.historial.length) ? s.historial.length : 1;
       var verHistBtn = ' <button class="boton suave" style="padding:4px 8px;font-size:12px" title="Ver historial de quién solicitó, observó o aprobó" onclick="verHistorialSolicitudBandeja(' + escJsArg(s.id) + ')">🕒 Historial (' + histCount + ')</button>';
       var verLegajoBandejaBtn = s.idCurso
-        ? ' <button class="boton suave" style="padding:4px 8px;font-size:12px" title="Ver Foto del DNI, Partida de Nacimiento y Título del alumno" onclick="abrirModalLegajoBandeja(' + escJsArg(s.idCurso) + ', ' + escJsArg(s.documento) + ', ' + escJsArg(s.estudiante) + ')">📎 Legajo</button>'
+        ? ' <button class="boton" style="padding:4px 8px;font-size:12px;background:#0a8fd5;color:#fff" title="Abrir Doble Pantalla: Sistema con el RAC a la izquierda y Archivos del Alumno (DNI, Partida de Nacimiento y Título) a la derecha" onclick="abrirModalControlDoblePantallaTitulos(' + escJsArg(s.idCurso) + ', ' + escJsArg(s.documento) + ', ' + escJsArg(s.id) + ')">🖥️ Controlar RAC + Legajo</button>'
         : '';
 
       return '<tr>' +
@@ -4245,36 +4281,334 @@ function verDocumentoLegajoAmpliado(dataUrl, titulo, nombreArchivo) {
 }
 
 async function abrirModalLegajoBandeja(idCurso, documento, nombreEstudiante) {
+  return abrirModalControlDoblePantallaTitulos(idCurso, documento);
+}
+
+function _renderVisorArchivoLegajoSplit(docObj, tituloDoc) {
+  if (!docObj || !docObj.dataUrl) {
+    return '<div style="border:1px dashed var(--borde);border-radius:8px;padding:36px 18px;text-align:center;color:var(--suave);font-size:13px;background:#ffffff;margin-top:8px">' +
+      '⚠️ El Administrativo de la escuela todavía no subió el archivo de <b>' + esc(tituloDoc) + '</b> para este alumno.' +
+    '</div>';
+  }
+  var mime = String(docObj.mimeType || '').toLowerCase();
+  var esImg = mime.indexOf('image/') === 0 || String(docObj.dataUrl).indexOf('data:image/') === 0;
+  return '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid var(--borde);border-radius:6px;background:#ffffff;margin-bottom:8px;font-size:12px">' +
+      '<div>' +
+        '✅ <b>' + esc(tituloDoc) + ':</b> ' + esc(docObj.nombreArchivo || 'Archivo') +
+        (docObj.nivelTitulo ? ' · <b>Nivel:</b> ' + esc(docObj.nivelTitulo) : '') +
+        (docObj.fechaSubida ? ' <span style="color:var(--suave)">(' + esc(docObj.fechaSubida) + ')</span>' : '') +
+      '</div>' +
+      '<div style="display:flex;gap:6px">' +
+        '<button type="button" class="boton suave" style="padding:3px 8px;font-size:11.5px" onclick="verDocumentoLegajoAmpliado(' + escJsArg(docObj.dataUrl) + ', ' + escJsArg(tituloDoc) + ', ' + escJsArg(docObj.nombreArchivo || '') + ')">🔍 Ampliar</button>' +
+        '<a class="boton" style="padding:3px 8px;font-size:11.5px;background:#0a8fd5;color:#fff;text-decoration:none" href="' + esc(docObj.dataUrl) + '" download="' + esc(docObj.nombreArchivo || 'archivo_legajo') + '">💾 Descargar</a>' +
+      '</div>' +
+    '</div>' +
+    '<div style="border:1px solid var(--borde);border-radius:8px;padding:10px;background:#ffffff;text-align:center;max-height:52vh;overflow:auto">' +
+      (esImg
+        ? '<img src="' + esc(docObj.dataUrl) + '" alt="' + esc(tituloDoc) + '" style="max-width:100%;height:auto;border-radius:4px">'
+        : '<iframe src="' + esc(docObj.dataUrl) + '" style="width:100%;height:48vh;border:none"></iframe>') +
+    '</div>';
+}
+
+function abrirVentanaExternaArchivosLegajo(leg, estObj, encCurso) {
+  var nombreComp = ((estObj && estObj.apellido) || '') + ', ' + ((estObj && estObj.nombres) || '');
+  var dniStr = (estObj && estObj.documento) || (leg && leg.documento) || '';
+  var win = window.open('', 'VentanaArchivosLegajoTitulos', 'width=860,height=920,resizable=yes,scrollbars=yes');
+  if (!win) {
+    avisar('Habilitá las ventanas emergentes en el navegador para separar la pantalla de archivos.', 'error');
+    return;
+  }
+  function _bloqueHtmlWin(docObj, titulo) {
+    if (!docObj || !docObj.dataUrl) {
+      return '<div style="border:1px dashed #ccc;padding:18px;border-radius:6px;margin-bottom:16px;color:#666">' +
+        '<b>' + esc(titulo) + ':</b> Sin archivo subido.' +
+      '</div>';
+    }
+    var esImg = String(docObj.dataUrl).indexOf('data:image/') === 0;
+    return '<div style="border:1px solid #000;padding:12px;border-radius:6px;margin-bottom:16px;background:#fff">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:1px solid #ddd;padding-bottom:6px">' +
+        '<b>' + esc(titulo) + (docObj.nivelTitulo ? ' (' + esc(docObj.nivelTitulo) + ')' : '') + ' · ' + esc(docObj.nombreArchivo || '') + '</b>' +
+        '<a href="' + esc(docObj.dataUrl) + '" download="' + esc(docObj.nombreArchivo || 'documento') + '" style="background:#0a8fd5;color:#fff;padding:4px 10px;border-radius:4px;text-decoration:none;font-size:12px">💾 Descargar</a>' +
+      '</div>' +
+      (esImg
+        ? '<img src="' + esc(docObj.dataUrl) + '" style="max-width:100%;height:auto;display:block;margin:0 auto">'
+        : '<iframe src="' + esc(docObj.dataUrl) + '" style="width:100%;height:420px;border:none"></iframe>') +
+    '</div>';
+  }
+  win.document.write(
+    '<!DOCTYPE html><html lang="es-AR"><head><meta charset="utf-8">' +
+    '<title>Archivos del Alumno · ' + esc(nombreComp) + ' (DNI ' + esc(dniStr) + ')</title>' +
+    '<style>body{font-family:Segoe UI,Arial,sans-serif;margin:14px;background:#fff;color:#000}h2{margin:0 0 4px;font-size:17px}</style>' +
+    '</head><body>' +
+      '<div style="border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px">' +
+        '<h2>📎 Archivos del Legajo del Alumno · Control de Dirección de Títulos</h2>' +
+        '<div style="font-size:13px"><b>Alumno:</b> ' + esc(nombreComp) + ' &nbsp;·&nbsp; <b>DNI:</b> ' + esc(dniStr) +
+        ' &nbsp;·&nbsp; <b>Fecha Nac.:</b> ' + esc((estObj && estObj.fechaNac) || '—') +
+        ' &nbsp;·&nbsp; <b>Lugar:</b> ' + esc((estObj && estObj.provincia) || 'Jujuy') + ' (' + esc((estObj && estObj.pais) || 'Argentina') + ')' +
+        ' &nbsp;·&nbsp; <b>Acredita con:</b> ' + esc((estObj && (estObj.acreditaCon || estObj.nivel)) || 'Primaria Completa') + '</div>' +
+        '<div style="font-size:12px;color:#444;margin-top:2px"><b>Escuela:</b> ' + esc((encCurso && encCurso.establecimiento) || '') + ' · <b>Oferta:</b> ' + esc((encCurso && encCurso.oferta) || '') + '</div>' +
+      '</div>' +
+      _bloqueHtmlWin(leg.dni, '1. Foto / Copia del DNI') +
+      _bloqueHtmlWin(leg.partidaNacimiento, '2. Partida de Nacimiento') +
+      _bloqueHtmlWin(leg.tituloBase, '3. Título Base (Primario / Secundario / Superior)') +
+    '</body></html>'
+  );
+  win.document.close();
+  win.focus();
+}
+
+async function abrirModalControlDoblePantallaTitulos(idCurso, documento, idSolicitudPre) {
   cerrarModal();
-  avisar('Cargando legajo digital del alumno…');
+  if (!idCurso) {
+    avisar('No se especificó el curso del estudiante.', 'error');
+    return;
+  }
+  avisar('Abriendo vista de Doble Pantalla (RAC + Archivos del Alumno) para chequeo…');
   try {
-    var r = await llamar('/api/curso/' + encodeURIComponent(idCurso) + '/legajo?documento=' + encodeURIComponent(documento));
-    var leg = r.legajo || {};
+    var promesas = [
+      llamar('/api/curso/' + encodeURIComponent(idCurso)),
+      llamar('/api/curso/' + encodeURIComponent(idCurso) + '/legajo?documento=' + encodeURIComponent(documento)),
+      llamar('/api/curso/' + encodeURIComponent(idCurso) + '/analitico?documento=' + encodeURIComponent(documento))
+    ];
+    var resultados = await Promise.all(promesas);
+    var datosCurso = (resultados[0] && resultados[0].datos) || {};
+    var leg = (resultados[1] && resultados[1].legajo) || {};
+    var an = (resultados[2] && resultados[2].analitico) || {};
+
+    var enc = datosCurso.encabezado || {};
+    var modulos = datosCurso.modulos || [];
+    var estudiantes = datosCurso.estudiantes || [];
+    var estSel = estudiantes.find(function (e) { return String(e.documento) === String(documento); }) || estudiantes[0] || {};
+    var solEst = estSel.solicitudCertificado || an.solicitudCertificado || {};
+    var idSolActual = idSolicitudPre || solEst.idSolicitud || ('sol-' + idCurso + '-' + estSel.documento);
+    var nombreComp = (estSel.apellido || '') + ', ' + (estSel.nombres || '');
+    var esTitulos = Boolean(estado.sesion && estado.sesion.esTitulos);
+    var esDirTitulos = Boolean(estado.sesion && estado.sesion.esDirectoraTitulos);
+    var puedeAprobar = Boolean(esTitulos && !esDirTitulos && (!estado.sesion || estado.sesion.puedeAprobarTitulos !== false));
+
+    var selectorAlumnosCurso = estudiantes.map(function (e) {
+      var sel = String(e.documento) === String(estSel.documento) ? ' selected' : '';
+      var cantL = (e.legajo && e.legajo.cantidadCargados) || 0;
+      return '<option value="' + esc(e.documento) + '"' + sel + '>' + esc(e.orden) + '. ' + esc(e.apellido) + ', ' + esc(e.nombres) + ' (DNI ' + esc(e.documento) + ' · Legajo ' + cantL + '/3)</option>';
+    }).join('');
+
+    var filasModulosEst = modulos.map(function (m, idxM) {
+      var notaM = (estSel.notas && idxM < estSel.notas.length) ? estSel.notas[idxM] : '';
+      return '<tr>' +
+        '<td style="text-align:center;width:30px">' + (idxM + 1) + '</td>' +
+        '<td>' + esc(m.nombre) + '</td>' +
+        '<td style="text-align:center;width:110px">' + esc(m.periodo || '1° Cuat.') + '</td>' +
+        '<td style="text-align:center;width:65px;font-weight:700">' + esc(notaM || '—') + '</td>' +
+      '</tr>';
+    }).join('');
+
+    var filasRacCompleto = estudiantes.map(function (e) {
+      var esActual = String(e.documento) === String(estSel.documento);
+      var estiloFila = esActual ? 'background:#eef7fc;font-weight:700' : '';
+      var notasResumen = (e.notas || []).filter(function (n) { return String(n || '').trim() !== ''; }).join(' · ');
+      return '<tr style="' + estiloFila + ';cursor:pointer" data-split-doc="' + esc(e.documento) + '" title="Clic para controlar a este alumno">' +
+        '<td style="text-align:center">' + esc(e.orden) + '</td>' +
+        '<td>' + (esActual ? '👉 ' : '') + esc(e.apellido) + ', ' + esc(e.nombres) + '</td>' +
+        '<td style="text-align:center">' + esc(e.documento) + '</td>' +
+        '<td style="text-align:center">' + esc(e.fechaNac || '—') + '</td>' +
+        '<td style="text-align:center">' + esc(e.provincia || 'Jujuy') + ' (' + esc(e.pais || 'Arg.') + ')</td>' +
+        '<td style="text-align:center">' + esc(e.acreditaCon || e.nivel || 'Primaria') + '</td>' +
+        '<td style="text-align:center;font-size:11px">' + esc(notasResumen || '—') + '</td>' +
+        '<td style="text-align:center;font-weight:700">' + esc(e.notaFinal || '—') + '</td>' +
+      '</tr>';
+    }).join('');
+
+    var stCert = solEst.estado || 'No solicitado';
+    var botonesControlTitulos = '';
+    if (puedeAprobar) {
+      if (stCert !== 'Aprobado') {
+        botonesControlTitulos =
+          '<button type="button" class="boton" style="background:#137333;color:#fff" id="btnSplitAprobarCert">✅ Aprobar Certificado Oficial</button>' +
+          (solEst.idSolicitud
+            ? '<button type="button" class="boton suave" style="color:var(--mal);border-color:var(--mal)" id="btnSplitObservarCert">⚠️ Observar / Devolver a Escuela</button>'
+            : '');
+      } else {
+        botonesControlTitulos = '<span class="badge-estado badge-aprobado">✅ Certificado Aprobado N° ' + esc(solEst.numeroCertificado || '') + '</span>';
+      }
+    }
+
     var modal = document.createElement('div');
     modal.className = 'modal-backdrop';
     modal.id = 'modalActivo';
     modal.innerHTML =
-      '<div class="modal-caja" style="max-width:880px">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
-          '<h2 style="margin:0">📎 Legajo Digital del Alumno · ' + esc(nombreEstudiante) + ' (DNI ' + esc(documento) + ')</h2>' +
-          '<button type="button" class="boton suave" onclick="cerrarModal()">Cerrar ✕</button>' +
+      '<div class="modal-caja" style="max-width:97vw;width:1460px;max-height:94vh;overflow:hidden;display:flex;flex-direction:column;padding:16px">' +
+        // Barra superior del Control Doble Pantalla
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-bottom:10px;border-bottom:2px solid var(--borde);margin-bottom:12px">' +
+          '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+            '<h2 style="margin:0;font-size:16.5px;color:#112a46">🖥️ Control en Doble Pantalla · RAC y Certificado vs. Archivos del Alumno</h2>' +
+            '<select id="selSplitAlumno" style="font-weight:600;padding:5px 10px;min-width:290px">' + selectorAlumnosCurso + '</select>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+            botonesControlTitulos +
+            '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" id="btnAbrirSegundaVentanaMonitor" title="Abrir los archivos del alumno en una segunda ventana independiente para arrastrar a otro monitor">🪟 Abrir Archivos en 2° Ventana / Monitor</button>' +
+            '<button type="button" class="boton suave" onclick="cerrarModal()">Cerrar ✕</button>' +
+          '</div>' +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px">' +
-          '<div style="border:1px solid var(--borde);border-radius:8px;padding:12px;background:#ffffff">' +
-            '<h3 style="margin:0 0 6px;font-size:14px">🪪 1. Foto / Copia del DNI</h3>' +
-            _renderVistaPreviaDocLegajo(leg.dni, 'DNI de ' + nombreEstudiante) +
+
+        // Contenedor de 2 Pantallas lado a lado (50% Izquierda: RAC + Certificado | 50% Derecha: Archivos DNI, Partida y Título)
+        '<div style="display:grid;grid-template-columns:1.05fr 0.95fr;gap:14px;overflow:hidden;flex:1;min-height:0">' +
+
+          // PANTALLA 1 (IZQUIERDA): SISTEMA CON EL RAC, DATOS PERSONALES Y CERTIFICADO
+          '<div style="border:1px solid var(--borde);border-radius:8px;padding:12px;background:#ffffff;overflow-y:auto;max-height:78vh">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--borde)">' +
+              '<strong style="font-size:13.5px;color:#112a46">📋 PANTALLA 1: Datos en el Sistema (RAC y Certificado)</strong>' +
+              '<div style="display:flex;gap:6px">' +
+                '<button type="button" class="boton" style="padding:4px 10px;font-size:11.5px;background:#112a46;color:#fff" id="btnTabIzqFichaRac">📊 Ficha RAC y Notas</button>' +
+                '<button type="button" class="boton suave" style="padding:4px 10px;font-size:11.5px" id="btnTabIzqCertificado">📜 Vista del Certificado</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div id="panelIzqFichaRac">' +
+              // Ficha de Datos Personales a cotejar contra DNI, Partida y Título
+              '<div style="border:2px solid #0a8fd5;border-radius:8px;padding:12px;margin-bottom:12px;background:#ffffff">' +
+                '<div style="font-size:12px;font-weight:700;color:#0a8fd5;text-transform:uppercase;margin-bottom:6px">🔍 Datos Personales y Académicos Cargados en el RAC (Para Cotejar con DNI, Partida y Título)</div>' +
+                '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
+                  '<tr>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde);width:32%"><b>Apellido y Nombres:</b></td>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde);font-size:14px;font-weight:700">' + esc(nombreComp) + '</td>' +
+                  '</tr>' +
+                  '<tr>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde)"><b>Tipo y N° de Documento (DNI):</b></td>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde);font-size:14px;font-weight:700">' + esc(estSel.tipoDoc || 'DNI') + ' ' + esc(estSel.documento) + '</td>' +
+                  '</tr>' +
+                  '<tr>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde)"><b>Fecha de Nacimiento (Partida):</b></td>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde);font-weight:700">' + esc(estSel.fechaNac || '—') + '</td>' +
+                  '</tr>' +
+                  '<tr>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde)"><b>Lugar de Nacimiento (Provincia / País):</b></td>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde);font-weight:700">' + esc(estSel.provincia || 'Jujuy') + ' · ' + esc(estSel.pais || 'Argentina') + '</td>' +
+                  '</tr>' +
+                  '<tr>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde)"><b>Estudios que Acredita (Título Base):</b></td>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde);font-weight:700">' + esc(estSel.acreditaCon || estSel.nivel || 'Primaria Completa') + '</td>' +
+                  '</tr>' +
+                  '<tr>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde)"><b>Establecimiento / Oferta:</b></td>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde)">' + esc(enc.establecimiento || '') + ' (CUE ' + esc(enc.cue || '') + ') · <b>' + esc(enc.oferta || '') + '</b></td>' +
+                  '</tr>' +
+                  '<tr>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde)"><b>Calificación Final / Libro y Folio:</b></td>' +
+                    '<td style="padding:5px 8px;border:1px solid var(--borde)"><b>Nota Final: ' + esc(estSel.notaFinal || '—') + '</b> · Libro N° ' + esc(estSel.libroActa || enc.libro || '1') + ' · Folio N° ' + esc(estSel.folio || enc.folio || '1') + ' · Fecha: ' + esc(estSel.fechaEgreso || enc.fechaActa || '—') + '</td>' +
+                  '</tr>' +
+                '</table>' +
+              '</div>' +
+
+              '<h4 style="margin:10px 0 6px;font-size:13px">Calificaciones por Módulo del Alumno en el RAC</h4>' +
+              '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px">' +
+                '<thead><tr><th style="width:30px">N°</th><th>Módulo</th><th style="width:110px">Período</th><th style="width:65px">Nota</th></tr></thead>' +
+                '<tbody>' + filasModulosEst + '</tbody>' +
+              '</table>' +
+
+              '<h4 style="margin:10px 0 6px;font-size:13px">Registro Anual de Calificaciones (RAC Completo del Curso · Clic en otra fila para cambiar de alumno)</h4>' +
+              '<div class="tabla-ancha" style="max-height:240px"><table>' +
+                '<thead><tr><th>N°</th><th>Apellido y Nombres</th><th>DNI</th><th>Fecha Nac.</th><th>Lugar Nac.</th><th>Acredita con</th><th>Notas Módulos</th><th>Final</th></tr></thead>' +
+                '<tbody>' + filasRacCompleto + '</tbody>' +
+              '</table></div>' +
+            '</div>' +
+
+            '<div id="panelIzqCertificado" hidden>' +
+              armarAnalitico(an) +
+            '</div>' +
           '</div>' +
-          '<div style="border:1px solid var(--borde);border-radius:8px;padding:12px;background:#ffffff">' +
-            '<h3 style="margin:0 0 6px;font-size:14px">📜 2. Partida de Nacimiento</h3>' +
-            _renderVistaPreviaDocLegajo(leg.partidaNacimiento, 'Partida de Nacimiento de ' + nombreEstudiante) +
+
+          // PANTALLA 2 (DERECHA): ARCHIVOS DEL ALUMNO (DNI, PARTIDA DE NACIMIENTO Y TÍTULO)
+          '<div style="border:1px solid var(--borde);border-radius:8px;padding:12px;background:#ffffff;overflow-y:auto;max-height:78vh">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--borde)">' +
+              '<strong style="font-size:13.5px;color:#112a46">📎 PANTALLA 2: Archivos del Alumno (' + ((leg.resumen && leg.resumen.cantidadCargados) || 0) + '/3 subidos)</strong>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap">' +
+                '<button type="button" class="boton" style="padding:4px 9px;font-size:11.5px;background:#0a8fd5;color:#fff" data-doc-tab="todos">Ver los 3 Juntos</button>' +
+                '<button type="button" class="boton suave" style="padding:4px 9px;font-size:11.5px" data-doc-tab="dni">🪪 1. DNI ' + (leg.dni ? '✅' : '⚪') + '</button>' +
+                '<button type="button" class="boton suave" style="padding:4px 9px;font-size:11.5px" data-doc-tab="partida">📜 2. Partida Nac. ' + (leg.partidaNacimiento ? '✅' : '⚪') + '</button>' +
+                '<button type="button" class="boton suave" style="padding:4px 9px;font-size:11.5px" data-doc-tab="titulo">🎓 3. Título ' + (leg.tituloBase ? '✅' : '⚪') + '</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div id="bloqueSplitDocDni" style="margin-bottom:14px">' +
+              _renderVisorArchivoLegajoSplit(leg.dni, '1. Foto / Copia del DNI') +
+            '</div>' +
+            '<div id="bloqueSplitDocPartida" style="margin-bottom:14px">' +
+              _renderVisorArchivoLegajoSplit(leg.partidaNacimiento, '2. Partida de Nacimiento') +
+            '</div>' +
+            '<div id="bloqueSplitDocTitulo">' +
+              _renderVisorArchivoLegajoSplit(leg.tituloBase, '3. Título Base (' + ((leg.tituloBase && leg.tituloBase.nivelTitulo) || 'Primario / Secundario / Superior') + ')') +
+            '</div>' +
           '</div>' +
-          '<div style="border:1px solid var(--borde);border-radius:8px;padding:12px;background:#ffffff">' +
-            '<h3 style="margin:0 0 6px;font-size:14px">🎓 3. Título Base (' + esc((leg.tituloBase && leg.tituloBase.nivelTitulo) || 'Primario / Secundario / Superior') + ')</h3>' +
-            _renderVistaPreviaDocLegajo(leg.tituloBase, 'Título de ' + nombreEstudiante) +
-          '</div>' +
+
         '</div>' +
       '</div>';
+
     document.body.appendChild(modal);
+
+    $('selSplitAlumno').addEventListener('change', function () {
+      abrirModalControlDoblePantallaTitulos(idCurso, $('selSplitAlumno').value);
+    });
+    Array.prototype.forEach.call(modal.querySelectorAll('[data-split-doc]'), function (tr) {
+      tr.addEventListener('click', function () {
+        abrirModalControlDoblePantallaTitulos(idCurso, tr.dataset.splitDoc);
+      });
+    });
+
+    $('btnTabIzqFichaRac').addEventListener('click', function () {
+      $('panelIzqFichaRac').hidden = false;
+      $('panelIzqCertificado').hidden = true;
+      $('btnTabIzqFichaRac').className = 'boton';
+      $('btnTabIzqFichaRac').style.background = '#112a46';
+      $('btnTabIzqFichaRac').style.color = '#fff';
+      $('btnTabIzqCertificado').className = 'boton suave';
+      $('btnTabIzqCertificado').style.background = '';
+      $('btnTabIzqCertificado').style.color = '';
+    });
+    $('btnTabIzqCertificado').addEventListener('click', function () {
+      $('panelIzqFichaRac').hidden = true;
+      $('panelIzqCertificado').hidden = false;
+      $('btnTabIzqCertificado').className = 'boton';
+      $('btnTabIzqCertificado').style.background = '#112a46';
+      $('btnTabIzqCertificado').style.color = '#fff';
+      $('btnTabIzqFichaRac').className = 'boton suave';
+      $('btnTabIzqFichaRac').style.background = '';
+      $('btnTabIzqFichaRac').style.color = '';
+    });
+
+    Array.prototype.forEach.call(modal.querySelectorAll('[data-doc-tab]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var t = btn.dataset.docTab;
+        $('bloqueSplitDocDni').hidden = (t !== 'todos' && t !== 'dni');
+        $('bloqueSplitDocPartida').hidden = (t !== 'todos' && t !== 'partida');
+        $('bloqueSplitDocTitulo').hidden = (t !== 'todos' && t !== 'titulo');
+        Array.prototype.forEach.call(modal.querySelectorAll('[data-doc-tab]'), function (b) {
+          var act = (b.dataset.docTab === t);
+          b.className = act ? 'boton' : 'boton suave';
+          b.style.background = act ? '#0a8fd5' : '';
+          b.style.color = act ? '#fff' : '';
+        });
+      });
+    });
+
+    $('btnAbrirSegundaVentanaMonitor').addEventListener('click', function () {
+      abrirVentanaExternaArchivosLegajo(leg, estSel, enc);
+    });
+
+    if ($('btnSplitAprobarCert')) {
+      $('btnSplitAprobarCert').addEventListener('click', function () {
+        if (solEst.idSolicitud) {
+          abrirModalAprobar(solEst.idSolicitud, nombreComp, Boolean(solEst.esDuplicado));
+        } else {
+          cerrarModal();
+          aprobarTitulosCurso([estSel.documento], estado.pestania || 'notas');
+        }
+      });
+    }
+    if ($('btnSplitObservarCert')) {
+      $('btnSplitObservarCert').addEventListener('click', function () {
+        abrirModalObservar(idSolActual, nombreComp, Boolean(estado.curso && estado.curso.id));
+      });
+    }
   } catch (e) {
     problema(e);
   }
@@ -4361,6 +4695,7 @@ async function pintarLegajoAlumnos() {
           '</div>' +
         '</div>' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+          '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" onclick="abrirModalControlDoblePantallaTitulos(' + escJsArg(estado.curso ? estado.curso.id : '') + ', ' + escJsArg(estActual.documento) + ')">🖥️ Vista Doble Pantalla (RAC + Archivos)</button>' +
           '<span class="badge-estado ' + ((leg.resumen && leg.resumen.completo) ? 'badge-aprobado' : 'badge-no-solicitado') + '">' +
             'Documentación: ' + ((leg.resumen && leg.resumen.cantidadCargados) || 0) + ' de 3 archivos' +
           '</span>' +
