@@ -878,11 +878,11 @@ function pintarNotas() {
         } else if (estCert === 'Observado') {
           cantElegiblesParaSolicitarRac++;
           celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
-            '<button type="button" class="boton" style="padding:3px 8px;font-size:11px;background:#e37400" title="Reenviar solicitud a Dirección de Títulos" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ', \'notas\')">📤 Reenviar a Títulos</button></td>';
+            '<button type="button" class="boton" style="padding:5px 12px;font-size:12px;font-weight:700;background:#e37400;color:#fff" title="Reenviar solicitud a Dirección de Títulos" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ', \'notas\')">📤 Reenviar a Títulos</button></td>';
         } else {
           cantElegiblesParaSolicitarRac++;
           celdaTitulosHtml = '<td class="no-imprimir" style="text-align:center;white-space:nowrap">' +
-            '<button type="button" class="boton" style="padding:3px 8px;font-size:11px;background:#0a8fd5;color:#fff" title="Solicitar certificado y enviar a Dirección de Títulos para chequeo" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ', \'notas\')">📤 Solicitar Certificado</button></td>';
+            '<button type="button" class="boton" style="padding:5px 12px;font-size:12px;font-weight:700;background:#0a8fd5;color:#fff" title="Solicitar certificado y enviar a Dirección de Títulos para chequeo" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ', \'notas\')">📤 Solicitar Certificado</button></td>';
         }
       } else {
         // Modo consulta (Directivo): puede ver el estado y abrir el Certificado, sin modificar
@@ -1468,7 +1468,7 @@ function pintarSolicitudesCurso() {
     } else if (st === 'Aprobado') {
       accionHtml = '<span class="badge-estado badge-aprobado" title="Certificado N° ' + esc(sol.numeroCertificado || '') + '">APROBADO</span>';
       if (puedePedirDuplicado) {
-        accionHtml += ' <button type="button" class="boton" style="padding:4px 10px;font-size:11.5px;margin-left:6px;background:#0a8fd5;color:#fff" title="Iniciar pedido de Certificado Duplicado a Dirección de Títulos" onclick="abrirModalSolicitarDuplicado(' + escJsArg(es.documento) + ', ' + escJsArg(nombreEst) + ', ' + escJsArg(sol.numeroCertificado || '') + ')">📄 Solicitar Duplicado</button>';
+        accionHtml += ' <button type="button" class="boton suave" style="padding:2px 8px;font-size:11px;margin-left:6px;color:var(--suave)" title="Iniciar pedido de Certificado Duplicado a Dirección de Títulos" onclick="abrirModalSolicitarDuplicado(' + escJsArg(es.documento) + ', ' + escJsArg(nombreEst) + ', ' + escJsArg(sol.numeroCertificado || '') + ')">Pedir Duplicado</button>';
       }
     } else if (esTitulos) {
       cantElegiblesPend++;
@@ -1482,11 +1482,11 @@ function pintarSolicitudesCurso() {
       }
     } else if (puedeSolicitarEst) {
       if (st === 'No solicitado') {
-        accionHtml = '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" title="Solicitar certificado y enviar a Dirección de Títulos para chequeo" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ')">📤 Solicitar Certificado</button>';
+        accionHtml = '<button type="button" class="boton" style="background:#0a8fd5;color:#fff;font-weight:700;padding:6px 14px;font-size:12.5px" title="Solicitar certificado y enviar a Dirección de Títulos para chequeo" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ')">📤 Solicitar Certificado</button>';
       } else if (st === 'Pendiente') {
-        accionHtml = '<span style="color:#b06000;font-weight:600">' + (sol.esDuplicado ? '⏳ Duplicado en revisión por Títulos' : '⏳ En revisión por Títulos') + '</span>';
+        accionHtml = '<span style="color:#b06000;font-weight:700">' + (sol.esDuplicado ? '⏳ Duplicado en revisión por Títulos' : '⏳ En revisión por Títulos') + '</span>';
       } else if (st === 'Observado') {
-        accionHtml = '<button type="button" class="boton" style="background:#e37400" title="Reenviar solicitud corregida a Dirección de Títulos" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ')">📤 Reenviar a Títulos</button>';
+        accionHtml = '<button type="button" class="boton" style="background:#e37400;color:#fff;font-weight:700;padding:6px 14px;font-size:12.5px" title="Reenviar solicitud corregida a Dirección de Títulos" onclick="solicitarCertificadoEstudiante(' + escJsArg(es.documento) + ')">📤 Reenviar a Títulos</button>';
       }
     } else {
       // Rol Directivo (solo consulta, no modifica solicitudes)
@@ -1568,15 +1568,18 @@ function pintarSolicitudesCurso() {
 
   var puedeSolicitarOriginales = Boolean(!esTitulos && estado.sesion && (estado.sesion.puedeCargar || estado.sesion.verTodo));
   var barraSolicitarOriginalesHtml = puedeSolicitarOriginales
-    ? '<div class="acciones no-imprimir" style="background:#ffffff;padding:12px 16px;border:1px solid var(--borde);border-radius:8px;justify-content:space-between">' +
-        '<span style="color:#112a46;font-size:12.5px">📤 <b>1. Solicitar Certificado Oficial y Enviar a Dirección de Títulos:</b> El Administrativo solicita los certificados de los alumnos aprobados para que se envíen a la bandeja de <b>Dirección de Títulos</b> para su chequeo y aprobación (' +
-          '<b>' + pendientesDeSolicitarCurso.length + '</b> por enviar · <b>' + enRevisionTitulosCurso.length + '</b> en revisión en Títulos · <b>' + listosCertCurso.length + '</b> aprobados de <b>' + egresadosAcadCurso.length + '</b> egresados).</span>' +
+    ? '<div class="acciones no-imprimir" style="background:#ffffff;padding:16px 18px;border:2px solid #0a8fd5;border-radius:10px;justify-content:space-between;align-items:center;margin-bottom:14px">' +
+        '<div>' +
+          '<div style="font-size:15px;font-weight:800;color:#112a46;margin-bottom:4px">📤 Solicitar Certificados Oficiales y Enviar a Dirección de Títulos</div>' +
+          '<div style="color:#112a46;font-size:12.5px">Enviá los pedidos de certificados de los alumnos aprobados hacia la bandeja de <b>Dirección de Títulos</b> para su chequeo y aprobación (' +
+            '<b>' + pendientesDeSolicitarCurso.length + '</b> listos para solicitar · <b>' + enRevisionTitulosCurso.length + '</b> en revisión en Títulos · <b>' + listosCertCurso.length + '</b> aprobados de <b>' + egresadosAcadCurso.length + '</b> egresados).</div>' +
+        '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button type="button" class="boton" style="background:#0a8fd5;color:#ffffff;white-space:nowrap" id="btnSolicitarLoteCurso"' +
+          '<button type="button" class="boton" style="background:#0a8fd5;color:#ffffff;font-weight:700;padding:9px 16px;font-size:13px;white-space:nowrap" id="btnSolicitarLoteCurso"' +
             (pendientesDeSolicitarCurso.length === 0 ? ' disabled title="Todos los egresados aprobados ya fueron enviados a Dirección de Títulos"' : ' title="Enviar en un clic todos los egresados aprobados pendientes a Dirección de Títulos"') + '>' +
-            '📤 Enviar Todos los Aprobados a Títulos (' + pendientesDeSolicitarCurso.length + ')' +
+            '📤 Solicitar Todos los Certificados Aprobados (' + pendientesDeSolicitarCurso.length + ')' +
           '</button>' +
-          '<button type="button" class="boton suave" style="white-space:nowrap" id="btnSelectorSolicitarOrigCurso"' +
+          '<button type="button" class="boton suave" style="font-weight:600;padding:9px 14px;font-size:12.5px;white-space:nowrap;border-color:#0a8fd5;color:#0a8fd5" id="btnSelectorSolicitarOrigCurso"' +
             (pendientesDeSolicitarCurso.length === 0 ? ' disabled' : '') + '>' +
             '👤 Solicitar por Alumno' +
           '</button>' +
@@ -1603,23 +1606,12 @@ function pintarSolicitudesCurso() {
       '</div>'
     : '';
 
-  var puedePedirDupBarra = Boolean(estado.sesion && (estado.sesion.puedeCargar || estado.sesion.puedeAprobarTitulos || estado.sesion.verTodo));
-  var barraDuplicadoCursoHtml = puedePedirDupBarra
-    ? '<div class="acciones no-imprimir" style="background:#ffffff;padding:12px 16px;border:1px solid var(--borde);border-radius:8px;justify-content:space-between">' +
-        '<span style="color:#112a46;font-size:12.5px">📄 <b>Pedido de Certificado Duplicado:</b> El Administrativo inicia el pedido de un nuevo duplicado hacia Dirección de Títulos, quien chequea, autoriza y genera un <b>Nuevo Título con un Nuevo Número único (AÑO-CUE-SIGUIENTE_NÚMERO)</b>.</span>' +
-        '<button type="button" class="boton" style="background:#0a8fd5;color:#ffffff;white-space:nowrap" id="btnPedirDuplicadoCurso">' +
-          '📄 Solicitar Certificado Duplicado' +
-        '</button>' +
-      '</div>'
-    : '';
-
   $('panel').innerHTML =
+    barraSolicitarOriginalesHtml +
     '<div class="ficha">' +
       '<dt>Regla de certificación:</dt>' +
       '<dd>Solo pueden recibir certificado oficial los alumnos académicamente aprobados (<b>"Aprobó"</b> y nota final ≥ 7). Quienes no aprobaron no tienen la opción habilitada.</dd>' +
     '</div>' +
-    barraSolicitarOriginalesHtml +
-    barraDuplicadoCursoHtml +
     barraNotaElevacionHtml +
     barraNotaRetiroTitulosHtml +
     barraTitulosHtml +
@@ -2411,7 +2403,6 @@ function pintarAnalitico() {
     return '<option value="' + esc(e.documento) + '">' + esc(e.apellido) + ', ' +
            esc(e.nombres) + '</option>';
   }).join('');
-  var puedePedirDupTop = Boolean(estado.sesion && (estado.sesion.puedeCargar || estado.sesion.puedeAprobarTitulos || estado.sesion.verTodo));
 
   $('panel').innerHTML =
     '<h2 style="font-size:16px;margin:0 0 10px">Certificado</h2>' +
@@ -2420,7 +2411,6 @@ function pintarAnalitico() {
       '<label style="display:flex;align-items:center;gap:6px">Emisión: <input type="date" id="fecha"></label>' +
       '<button class="boton" id="generar" style="background:#1F4E78">Ver el certificado</button>' +
       '<button class="boton suave" id="imprimir" disabled style="opacity:0.5;cursor:not-allowed">Imprimir</button>' +
-      (puedePedirDupTop ? '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" onclick="abrirSelectorDuplicadoCurso()" title="Iniciar pedido de Certificado Duplicado a Dirección de Títulos">📄 Solicitar Duplicado</button>' : '') +
       '<button type="button" class="boton" style="background:#0a8fd5;color:#fff" onclick="abrirModalNotaElevacionTitulos()" title="Generar Nota de Elevación cuando todos los egresados del espacio estén en condiciones de imprimir el certificado">📝 Nota de Elevación (Firma Director/a)</button>' +
     '</div>' +
     '<div id="bannerEstadoAnalitico"></div>' +
@@ -2448,7 +2438,7 @@ function pintarAnalitico() {
       var yaImpreso = Boolean(solCert.impreso);
 
       var btnDuplicadoBanner = (rolActual === 'administrativo')
-        ? ' <button type="button" class="boton suave" style="margin-left:10px;padding:4px 10px;font-size:12px" onclick="abrirModalSolicitarDuplicado(' + escJsArg(doc) + ', ' + escJsArg(docOf.estudianteNombre || doc) + ', ' + escJsArg(an.numeroCertificado || '') + ')">📄 Solicitar Duplicado a Títulos</button>'
+        ? ' <button type="button" class="boton suave" style="margin-left:10px;padding:3px 9px;font-size:11.5px;color:var(--suave)" onclick="abrirModalSolicitarDuplicado(' + escJsArg(doc) + ', ' + escJsArg(docOf.estudianteNombre || doc) + ', ' + escJsArg(an.numeroCertificado || '') + ')">Pedir Duplicado</button>'
         : '';
 
       if (an.esBorrador) {
@@ -2459,9 +2449,9 @@ function pintarAnalitico() {
         var btnSolicitarDesdeAnalitico = '';
         if (esAprobAcad && (rolActual === 'administrativo' || (estado.sesion && estado.sesion.puedeCargar))) {
           if (stSolBorr === 'No solicitado') {
-            btnSolicitarDesdeAnalitico = ' <button type="button" class="boton" style="background:#0a8fd5;color:#fff;padding:4px 10px;font-size:12px" onclick="solicitarCertificadoEstudiante(' + escJsArg(doc) + ', \'analitico\')">📤 Solicitar Certificado y Enviar a Títulos</button>';
+            btnSolicitarDesdeAnalitico = ' <button type="button" class="boton" style="background:#0a8fd5;color:#fff;padding:6px 14px;font-size:12.5px;font-weight:700" onclick="solicitarCertificadoEstudiante(' + escJsArg(doc) + ', \'analitico\')">📤 Solicitar Certificado y Enviar a Títulos</button>';
           } else if (stSolBorr === 'Observado') {
-            btnSolicitarDesdeAnalitico = ' <button type="button" class="boton" style="background:#e37400;color:#fff;padding:4px 10px;font-size:12px" onclick="solicitarCertificadoEstudiante(' + escJsArg(doc) + ', \'analitico\')">📤 Reenviar a Títulos</button>';
+            btnSolicitarDesdeAnalitico = ' <button type="button" class="boton" style="background:#e37400;color:#fff;padding:6px 14px;font-size:12.5px;font-weight:700" onclick="solicitarCertificadoEstudiante(' + escJsArg(doc) + ', \'analitico\')">📤 Reenviar a Títulos</button>';
           } else if (stSolBorr === 'Pendiente') {
             btnSolicitarDesdeAnalitico = ' <span style="color:#b06000;font-weight:700;font-size:12px">⏳ Ya enviado a Dirección de Títulos (en revisión)</span>';
           }
@@ -2475,8 +2465,7 @@ function pintarAnalitico() {
         bannerBox.innerHTML =
           '<div class="banner-aviso-analitico" style="background:#ffffff;border-color:#d93025;color:#b3261e;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">' +
             '<span>🔒 <b>CERTIFICADO IMPRESO Y BLOQUEADO:</b> N° <b>' + esc(an.numeroCertificado) + '</b>. ' +
-            'Impreso por única vez el <b>' + esc(solCert.fechaImpresion || '—') + '</b> (' + esc(solCert.impresoPor || '') + '). ' +
-            'Para emitir un nuevo ejemplar con nuevo número, el Administrativo debe pedir un Duplicado a Títulos.</span>' +
+            'Impreso por única vez el <b>' + esc(solCert.fechaImpresion || '—') + '</b> (' + esc(solCert.impresoPor || '') + ').</span>' +
             btnDuplicadoBanner +
           '</div>';
         btnImp.disabled = true; btnImp.style.opacity = '0.5'; btnImp.style.cursor = 'not-allowed';
@@ -2499,7 +2488,6 @@ function pintarAnalitico() {
           '<div class="banner-aviso-analitico" style="background:#ffffff;border-color:#34a853;color:#137333;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">' +
             '<span>✅ <b>Certificado Oficial APROBADO' + (docOf.esDuplicado ? ' (' + esc(docOf.etiquetaEjemplar || 'DUPLICADO') + ')' : '') + ':</b> N° <b>' + esc(an.numeroCertificado) + '</b>. ' +
             'Habilitado para <b>una única impresión</b> por parte del Administrativo / Directivo.</span>' +
-            btnDuplicadoBanner +
           '</div>';
         btnImp.disabled = false; btnImp.style.opacity = '1'; btnImp.style.cursor = 'pointer';
         btnImp.style.background = 'var(--azul)'; btnImp.style.color = '#fff';
