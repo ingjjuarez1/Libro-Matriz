@@ -62,5 +62,533 @@
     "CUE": "",
     "Activo": "Sí",
     "Oficial": false
+  },
+  {
+    "Email": "admin.ep8@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela Profesional N° 8 “Sarmiento”",
+    "Rol": "Administrativo",
+    "CUE": "380060600",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.ep8@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela Profesional N° 8 “Sarmiento”",
+    "Rol": "Directivo",
+    "CUE": "380060600",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800595@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela Profesional N° 7 “Felisa S.R. de S. de Bustamante”",
+    "Rol": "Administrativo",
+    "CUE": "380059500",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800595@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela Profesional N° 7 “Felisa S.R. de S. de Bustamante”",
+    "Rol": "Directivo",
+    "CUE": "380059500",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800596@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela Profesional N° 11",
+    "Rol": "Administrativo",
+    "CUE": "380059600",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800596@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela Profesional N° 11",
+    "Rol": "Directivo",
+    "CUE": "380059600",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800597@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela Profesional N° 14 “Santa Bárbara”",
+    "Rol": "Administrativo",
+    "CUE": "380059700",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800597@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela Profesional N° 14 “Santa Bárbara”",
+    "Rol": "Directivo",
+    "CUE": "380059700",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800598@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela Profesional N° 10 “Patricias Argentinas”",
+    "Rol": "Administrativo",
+    "CUE": "380059800",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800598@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela Profesional N° 10 “Patricias Argentinas”",
+    "Rol": "Directivo",
+    "CUE": "380059800",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800599@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela Profesional N° 3",
+    "Rol": "Administrativo",
+    "CUE": "380059900",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800599@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela Profesional N° 3",
+    "Rol": "Directivo",
+    "CUE": "380059900",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800600@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela Profesional N° 13 “Damas Mendocinas”",
+    "Rol": "Administrativo",
+    "CUE": "380060000",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800600@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela Profesional N° 13 “Damas Mendocinas”",
+    "Rol": "Directivo",
+    "CUE": "380060000",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800602@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela Profesional N° 2",
+    "Rol": "Administrativo",
+    "CUE": "380060200",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800602@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela Profesional N° 2",
+    "Rol": "Directivo",
+    "CUE": "380060200",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800604@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional N° 1 - San Pedro de Jujuy",
+    "Rol": "Administrativo",
+    "CUE": "380060400",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800604@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional N° 1 - San Pedro de Jujuy",
+    "Rol": "Directivo",
+    "CUE": "380060400",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800605@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional N° 8",
+    "Rol": "Administrativo",
+    "CUE": "380060500",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800605@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional N° 8",
+    "Rol": "Directivo",
+    "CUE": "380060500",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800607@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela Profesional N° 4 “Juana Manuela Gorriti”",
+    "Rol": "Administrativo",
+    "CUE": "380060700",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800607@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela Profesional N° 4 “Juana Manuela Gorriti”",
+    "Rol": "Directivo",
+    "CUE": "380060700",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800608@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional N° 7",
+    "Rol": "Administrativo",
+    "CUE": "380060800",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800608@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional N° 7",
+    "Rol": "Directivo",
+    "CUE": "380060800",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800609@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional N° 9",
+    "Rol": "Administrativo",
+    "CUE": "380060900",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800609@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional N° 9",
+    "Rol": "Directivo",
+    "CUE": "380060900",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800610@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional N° 5",
+    "Rol": "Administrativo",
+    "CUE": "380061000",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800610@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional N° 5",
+    "Rol": "Directivo",
+    "CUE": "380061000",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800611@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela de Capacitación Laboral N° 615",
+    "Rol": "Administrativo",
+    "CUE": "380061100",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800611@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela de Capacitación Laboral N° 615",
+    "Rol": "Directivo",
+    "CUE": "380061100",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800613@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional N° 6",
+    "Rol": "Administrativo",
+    "CUE": "380061300",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800613@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional N° 6",
+    "Rol": "Directivo",
+    "CUE": "380061300",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800614@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional N° 4",
+    "Rol": "Administrativo",
+    "CUE": "380061400",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800614@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional N° 4",
+    "Rol": "Directivo",
+    "CUE": "380061400",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800615@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela Profesional N° 5 “Coronel Manuel Álvarez Prado”",
+    "Rol": "Administrativo",
+    "CUE": "380061500",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800615@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela Profesional N° 5 “Coronel Manuel Álvarez Prado”",
+    "Rol": "Directivo",
+    "CUE": "380061500",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800616@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela Profesional N° 9 “Gregoria Matorras”",
+    "Rol": "Administrativo",
+    "CUE": "380061600",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800616@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela Profesional N° 9 “Gregoria Matorras”",
+    "Rol": "Directivo",
+    "CUE": "380061600",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800772@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Educación No Formal N° 1",
+    "Rol": "Administrativo",
+    "CUE": "380077200",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800772@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Educación No Formal N° 1",
+    "Rol": "Directivo",
+    "CUE": "380077200",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800793@jujuy.edu.ar",
+    "Nombre": "Administrativo Escuela de Capacitación Laboral de Volcán",
+    "Rol": "Administrativo",
+    "CUE": "380079300",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800793@jujuy.edu.ar",
+    "Nombre": "Directivo Escuela de Capacitación Laboral de Volcán",
+    "Rol": "Directivo",
+    "CUE": "380079300",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800840@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional Municipal N° 1 - Región 6",
+    "Rol": "Administrativo",
+    "CUE": "380084000",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800840@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional Municipal N° 1 - Región 6",
+    "Rol": "Directivo",
+    "CUE": "380084000",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800898@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional N° 1 - Fraile Pintado",
+    "Rol": "Administrativo",
+    "CUE": "380089800",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800898@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional N° 1 - Fraile Pintado",
+    "Rol": "Directivo",
+    "CUE": "380089800",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800939@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional Nuevo Horizonte",
+    "Rol": "Administrativo",
+    "CUE": "380093900",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800939@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional Nuevo Horizonte",
+    "Rol": "Directivo",
+    "CUE": "380093900",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800945@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional N° 1 Aulas Talleres Móviles",
+    "Rol": "Administrativo",
+    "CUE": "380094500",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800945@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional N° 1 Aulas Talleres Móviles",
+    "Rol": "Directivo",
+    "CUE": "380094500",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800984@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional San Expedito",
+    "Rol": "Administrativo",
+    "CUE": "380098401",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800984@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional San Expedito",
+    "Rol": "Directivo",
+    "CUE": "380098401",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3800991@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional “Escuela Profesional Oficios San Pedro”",
+    "Rol": "Administrativo",
+    "CUE": "380099100",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3800991@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional “Escuela Profesional Oficios San Pedro”",
+    "Rol": "Directivo",
+    "CUE": "380099100",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3801015@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional N° 2",
+    "Rol": "Administrativo",
+    "CUE": "380101500",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3801015@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional N° 2",
+    "Rol": "Directivo",
+    "CUE": "380101500",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3801016@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación y Capacitación Profesional N° 1 “La Salle”",
+    "Rol": "Administrativo",
+    "CUE": "380101600",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3801016@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación y Capacitación Profesional N° 1 “La Salle”",
+    "Rol": "Directivo",
+    "CUE": "380101600",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3801047@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional N° 2 “Nuevo Horizonte”",
+    "Rol": "Administrativo",
+    "CUE": "380104700",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3801047@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional N° 2 “Nuevo Horizonte”",
+    "Rol": "Directivo",
+    "CUE": "380104700",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3801077@jujuy.edu.ar",
+    "Nombre": "Administrativo Instituto Tecnológico Quinoa - Centro de Formación Profesional",
+    "Rol": "Administrativo",
+    "CUE": "380107700",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3801077@jujuy.edu.ar",
+    "Nombre": "Directivo Instituto Tecnológico Quinoa - Centro de Formación Profesional",
+    "Rol": "Directivo",
+    "CUE": "380107700",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3801079@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional y Capacitación Laboral IGA",
+    "Rol": "Administrativo",
+    "CUE": "380107900",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3801079@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional y Capacitación Laboral IGA",
+    "Rol": "Directivo",
+    "CUE": "380107900",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "admin.3801083@jujuy.edu.ar",
+    "Nombre": "Administrativo Centro de Formación Profesional Municipal N° 1 - Región 3",
+    "Rol": "Administrativo",
+    "CUE": "380108300",
+    "Activo": "Sí",
+    "Oficial": true
+  },
+  {
+    "Email": "directivo.3801083@jujuy.edu.ar",
+    "Nombre": "Directivo Centro de Formación Profesional Municipal N° 1 - Región 3",
+    "Rol": "Directivo",
+    "CUE": "380108300",
+    "Activo": "Sí",
+    "Oficial": true
   }
 ]

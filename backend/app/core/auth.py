@@ -21,8 +21,9 @@ class PermissionDeniedException(Exception):
     pass
 
 USUARIOS_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "usuarios.json"
+INSTITUCIONES_FILE = Path(__file__).resolve().parent.parent.parent.parent / "planillas" / "instituciones.json"
 
-_USUARIOS_INICIALES: List[Dict[str, Any]] = [
+_USUARIOS_INICIALES_BASE: List[Dict[str, Any]] = [
     {
         "Email": "sge.detp.areapedagogica@jujuy.edu.ar",
         "Nombre": "Coordinación Área Pedagógica DETP",
@@ -48,10 +49,26 @@ _USUARIOS_INICIALES: List[Dict[str, Any]] = [
         "Oficial": True
     },
     {
+        "Email": "admin.ep8@jujuy.edu.ar",
+        "Nombre": 'Administrativo Escuela Profesional N° 8 “Sarmiento”',
+        "Rol": Roles.ADMINISTRATIVO,
+        "CUE": "380060600",
+        "Activo": "Sí",
+        "Oficial": True
+    },
+    {
+        "Email": "directivo.ep8@jujuy.edu.ar",
+        "Nombre": 'Directivo Escuela Profesional N° 8 “Sarmiento”',
+        "Rol": Roles.DIRECTIVO,
+        "CUE": "380060600",
+        "Activo": "Sí",
+        "Oficial": True
+    },
+    {
         "Email": "directivo.ep6@jujuy.edu.ar",
         "Nombre": "Directivo EP Nº 6",
         "Rol": Roles.DIRECTIVO,
-        "CUE": "3800006",
+        "CUE": "3800006, 380061200",
         "Activo": "Sí",
         "Oficial": True
     },
@@ -59,7 +76,7 @@ _USUARIOS_INICIALES: List[Dict[str, Any]] = [
         "Email": "admin.ep6@jujuy.edu.ar",
         "Nombre": "Administrativo EP Nº 6",
         "Rol": Roles.ADMINISTRATIVO,
-        "CUE": "3800006",
+        "CUE": "3800006, 380061200",
         "Activo": "Sí",
         "Oficial": True
     },
@@ -88,6 +105,52 @@ _USUARIOS_INICIALES: List[Dict[str, Any]] = [
         "Oficial": False
     }
 ]
+
+
+def _construir_usuarios_iniciales() -> List[Dict[str, Any]]:
+    """Construye la lista completa de usuarios incluyendo Administrativo y Directivo para todas las instituciones de FP de Jujuy."""
+    lista = [dict(u) for u in _USUARIOS_INICIALES_BASE]
+    cues_cubiertos = set()
+    for u in lista:
+        for c_part in str(u.get("CUE", "")).split(","):
+            c_dig = re.sub(r"\D", "", c_part)
+            if c_dig:
+                cues_cubiertos.add(c_dig[:7] if len(c_dig) >= 7 else c_dig)
+    try:
+        if INSTITUCIONES_FILE.exists():
+            insts = json.loads(INSTITUCIONES_FILE.read_text(encoding="utf-8"))
+            if isinstance(insts, list):
+                for inst in insts:
+                    cue_inst = re.sub(r"\D", "", str(inst.get("cue", "")))
+                    nom_inst = str(inst.get("nombre", "")).strip()
+                    if not cue_inst or not nom_inst:
+                        continue
+                    cue_base = cue_inst[:7] if len(cue_inst) >= 7 else cue_inst
+                    if cue_base in cues_cubiertos:
+                        continue
+                    cues_cubiertos.add(cue_base)
+                    lista.append({
+                        "Email": f"admin.{cue_base}@jujuy.edu.ar",
+                        "Nombre": f"Administrativo {nom_inst}",
+                        "Rol": Roles.ADMINISTRATIVO,
+                        "CUE": cue_inst,
+                        "Activo": "Sí",
+                        "Oficial": True
+                    })
+                    lista.append({
+                        "Email": f"directivo.{cue_base}@jujuy.edu.ar",
+                        "Nombre": f"Directivo {nom_inst}",
+                        "Rol": Roles.DIRECTIVO,
+                        "CUE": cue_inst,
+                        "Activo": "Sí",
+                        "Oficial": True
+                    })
+    except Exception:
+        pass
+    return lista
+
+
+_USUARIOS_INICIALES: List[Dict[str, Any]] = _construir_usuarios_iniciales()
 
 def _cargar_usuarios_locales() -> List[Dict[str, Any]]:
     if USUARIOS_FILE.exists():
