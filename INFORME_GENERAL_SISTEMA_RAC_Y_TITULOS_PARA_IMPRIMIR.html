@@ -8,76 +8,81 @@
       size: A4 portrait;
       margin: 14mm 16mm;
     }
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif !important;
+      font-size: 12pt !important;
+    }
     body {
       margin: 0;
       padding: 0;
-      font-family: "Segoe UI", Arial, sans-serif;
-      color: #111111;
+      font-family: Arial, sans-serif !important;
+      color: #000000;
       background: #ffffff;
-      font-size: 11pt;
+      font-size: 12pt !important;
       line-height: 1.5;
+      text-align: justify;
     }
     .encabezado-oficial {
       border-bottom: 2px solid #000000;
       padding-bottom: 10px;
       margin-bottom: 18px;
-      text-align: center;
+      text-align: justify;
     }
     .encabezado-oficial .min {
-      font-size: 13pt;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.3px;
     }
     .encabezado-oficial .sec {
-      font-size: 10.5pt;
       font-weight: 700;
       margin-top: 2px;
     }
     .encabezado-oficial .titulo-doc {
-      font-size: 15pt;
       font-weight: 800;
       margin: 10px 0 4px;
       text-transform: uppercase;
     }
     .encabezado-oficial .subtitulo-doc {
-      font-size: 10pt;
-      color: #333333;
+      color: #000000;
     }
     .ficha-meta {
       border: 1px solid #000000;
       border-radius: 6px;
       padding: 10px 14px;
       margin-bottom: 18px;
-      font-size: 10pt;
       background: #ffffff;
+      text-align: justify;
     }
     h2 {
-      font-size: 13pt;
       font-weight: 800;
       text-transform: uppercase;
       border-bottom: 1.5px solid #000000;
       padding-bottom: 3px;
       margin: 20px 0 10px;
       page-break-after: avoid;
+      text-align: justify;
     }
     h3 {
-      font-size: 11.5pt;
       font-weight: 700;
       margin: 14px 0 6px;
       page-break-after: avoid;
+      text-align: justify;
+    }
+    p, div, span {
+      text-align: justify;
     }
     p {
       margin: 6px 0 10px;
       text-align: justify;
     }
     ul, ol {
-      margin: 6px 0 12px 20px;
+      margin: 6px 0 12px 24px;
       padding: 0;
+      text-align: justify;
     }
     li {
-      margin-bottom: 5px;
+      margin-bottom: 6px;
       text-align: justify;
     }
     .caja-destacada {
@@ -87,6 +92,7 @@
       margin: 12px 0;
       background: #ffffff;
       page-break-inside: avoid;
+      text-align: justify;
     }
     .grid-doble-pantalla {
       display: grid;
@@ -99,25 +105,25 @@
       border-radius: 5px;
       padding: 10px 12px;
       background: #ffffff;
+      text-align: justify;
     }
     .col-pantalla h4 {
       margin: 0 0 6px;
-      font-size: 10.5pt;
       border-bottom: 1px solid #000000;
       padding-bottom: 4px;
+      text-align: justify;
     }
     table.tabla-circuito {
       width: 100%;
       border-collapse: collapse;
       margin: 10px 0 16px;
-      font-size: 9.5pt;
       page-break-inside: avoid;
     }
     table.tabla-circuito th,
     table.tabla-circuito td {
       border: 1px solid #000000;
-      padding: 6px 8px;
-      text-align: left;
+      padding: 7px 9px;
+      text-align: justify;
       vertical-align: top;
     }
     table.tabla-circuito th {
@@ -132,8 +138,10 @@
       grid-template-columns: 1fr 1fr;
       gap: 40px;
       text-align: center;
-      font-size: 10pt;
       page-break-inside: avoid;
+    }
+    .pie-firmas div {
+      text-align: center;
     }
     .linea-firma {
       border-top: 1px solid #000000;
@@ -249,7 +257,7 @@
     <div class="grid-doble-pantalla">
       <div class="col-pantalla">
         <h4>PANTALLA 1 (Izquierda): Sistema con el RAC y Certificado</h4>
-        <ul style="margin-left:16px;font-size:9.5pt">
+        <ul style="margin-left:18px">
           <li><b>Ficha de Cotejo Rápido:</b> muestra resaltados Apellido y Nombres, Tipo y N° de DNI, Fecha de Nacimiento, Lugar de Nacimiento (Provincia y País), Estudios que acredita, Escuela, Oferta, Nota Final, Libro y Folio.</li>
           <li><b>Tabla del RAC Completo:</b> permite ver todas las notas por módulo y hacer clic en cualquier otra fila del RAC para pasar al siguiente alumno al instante.</li>
           <li><b>Vista del Certificado:</b> botón para alternar en vivo al diseño final del Certificado con su Código QR.</li>
@@ -257,14 +265,14 @@
       </div>
       <div class="col-pantalla">
         <h4>PANTALLA 2 (Derecha o 2° Monitor): Archivos del Alumno</h4>
-        <ul style="margin-left:16px;font-size:9.5pt">
+        <ul style="margin-left:18px">
           <li><b>Visor Simultáneo de los 3 Documentos:</b> exhibe la <b>1) Foto del DNI</b>, la <b>2) Partida de Nacimiento</b> y el <b>3) Título Primario, Secundario o Superior</b> subidos por la escuela.</li>
           <li><b>Filtros, Zoom y Descarga:</b> permite ver los 3 archivos juntos o filtrar uno por uno con ampliación en alta resolución.</li>
           <li><b>Botón "Abrir Archivos en 2° Ventana / Monitor":</b> despega los archivos en una segunda ventana independiente para arrastrarla a otro monitor mientras el RAC queda fijo en la pantalla principal.</li>
         </ul>
       </div>
     </div>
-    <p style="margin-bottom:0;font-size:9.5pt">
+    <p style="margin-bottom:0">
       Desde la barra superior de esa misma Doble Pantalla, el revisor presiona <b>"Aprobar Certificado Oficial"</b> (o <b>"Observar / Devolver a Escuela"</b>) sin cerrar el visor.
     </p>
   </div>
