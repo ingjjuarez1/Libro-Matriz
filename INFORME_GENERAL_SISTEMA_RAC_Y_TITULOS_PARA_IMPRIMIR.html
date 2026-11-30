@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <title>Informe General Institucional · Sistema Provincial RAC, Legajo Digital y Títulos · Ministerio de Educación de Jujuy</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 14mm 16mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #111111;
+      background: #ffffff;
+      font-size: 11pt;
+      line-height: 1.5;
+    }
+    .encabezado-oficial {
+      border-bottom: 2px solid #000000;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .encabezado-oficial .min {
+      font-size: 13pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .encabezado-oficial .sec {
+      font-size: 10.5pt;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .encabezado-oficial .titulo-doc {
+      font-size: 15pt;
+      font-weight: 800;
+      margin: 10px 0 4px;
+      text-transform: uppercase;
+    }
+    .encabezado-oficial .subtitulo-doc {
+      font-size: 10pt;
+      color: #333333;
+    }
+    .ficha-meta {
+      border: 1px solid #000000;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      font-size: 10pt;
+      background: #ffffff;
+    }
+    h2 {
+      font-size: 13pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      border-bottom: 1.5px solid #000000;
+      padding-bottom: 3px;
+      margin: 20px 0 10px;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 11.5pt;
+      font-weight: 700;
+      margin: 14px 0 6px;
+      page-break-after: avoid;
+    }
+    p {
+      margin: 6px 0 10px;
+      text-align: justify;
+    }
+    ul, ol {
+      margin: 6px 0 12px 20px;
+      padding: 0;
+    }
+    li {
+      margin-bottom: 5px;
+      text-align: justify;
+    }
+    .caja-destacada {
+      border: 1.5px solid #000000;
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin: 12px 0;
+      background: #ffffff;
+      page-break-inside: avoid;
+    }
+    .grid-doble-pantalla {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 10px 0;
+    }
+    .col-pantalla {
+      border: 1px solid #000000;
+      border-radius: 5px;
+      padding: 10px 12px;
+      background: #ffffff;
+    }
+    .col-pantalla h4 {
+      margin: 0 0 6px;
+      font-size: 10.5pt;
+      border-bottom: 1px solid #000000;
+      padding-bottom: 4px;
+    }
+    table.tabla-circuito {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 16px;
+      font-size: 9.5pt;
+      page-break-inside: avoid;
+    }
+    table.tabla-circuito th,
+    table.tabla-circuito td {
+      border: 1px solid #000000;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.tabla-circuito th {
+      font-weight: 700;
+      text-transform: uppercase;
+      background: #ffffff;
+    }
+    .pie-firmas {
+      margin-top: 32px;
+      padding-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      text-align: center;
+      font-size: 10pt;
+      page-break-inside: avoid;
+    }
+    .linea-firma {
+      border-top: 1px solid #000000;
+      width: 240px;
+      margin: 40px auto 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="encabezado-oficial">
+    <div class="min">Ministerio de Educación de la Provincia de Jujuy</div>
+    <div class="sec">Secretaría de Gestión Educativa · Dirección de Educación Técnico Profesional (DETP) · Dirección de Títulos</div>
+    <div class="titulo-doc">Informe General Institucional</div>
+    <div class="subtitulo-doc">Sistema Provincial de Registro Anual de Calificaciones (RAC), Legajo Digital y Circuito de Certificación Oficial con Código QR</div>
+  </div>
+
+  <div class="ficha-meta">
+    <b>Plataforma Oficial en Línea:</b> https://libro-matriz.onrender.com<br>
+    <b>Alcance Institucional:</b> Escuelas Profesionales (EP), Centros de Formación Profesional (CFP), Aulas Talleres Móviles (ATM) y Centros de Capacitación Laboral de las Regiones I a VII de la Provincia de Jujuy.<br>
+    <b>Documentos Oficiales Integrados:</b> Registro Anual de Calificaciones (RAC), Acta de Examen, Legajo Digital por Alumno (DNI, Partida de Nacimiento y Título Base), Certificado Oficial con QR, Planilla de Nómina de Egresados, Nota de Elevación (Firma Director/a) y Acta de Entrega y Retiro de Cartones Firmados (Dirección de Títulos).
+  </div>
+
+  <h2>1. Historia: De las Planillas Excel Aisladas al Sistema Provincial Unificado</h2>
+  <p>
+    Durante años, la gestión académica y la emisión de certificados de Formación Profesional en la Provincia de Jujuy se sostuvieron sobre herramientas fragmentadas. Cada establecimiento trabajaba en archivos locales conocidos como el <b>"Viejo Excel con Macros (.xlsm)"</b> (compuesto por las pestañas <i>Portada</i>, <i>Estudiantes</i>, <i>Reg Notas</i>, <i>Datos2</i>, <i>Acta Examen</i> y <i>L Matriz</i>) almacenados en computadoras individuales o pendrives, combinados con libros de actas manuscritos.
+  </p>
+  <p>Ese modelo histórico presentaba cuatro problemáticas críticas para las escuelas, la Dirección de Títulos y los estudiantes:</p>
+  <ol>
+    <li><b>Desconexión y errores de transcripción:</b> el personal administrativo debía copiar los mismos datos (apellidos, nombres, DNI, fechas de nacimiento y calificaciones) tres y cuatro veces entre planillas y formularios, generando diferencias involuntarias entre el RAC, el Acta de Examen y el Certificado.</li>
+    <li><b>Traslados físicos y demoras para el interior provincial:</b> directivos y administrativos de localidades como La Quiaca, Abra Pampa, Tilcara, El Aguilar, Susques, Yuto, Calilegua, Libertador General San Martín, San Pedro, Perico, Palpalá, Volcán o Fraile Pintado debían trasladarse físicamente con carpetas de papel para que la Dirección de Títulos revisara los datos, debiendo regresar si se detectaba un error formal en un DNI, una partida de nacimiento o un número de resolución.</li>
+    <li><b>Riesgo de pérdida de archivos históricos:</b> ante la rotura de una computadora escolar, se perdían cohortes completas de egresados, dificultando la emisión de duplicados o el control de egresados de años anteriores.</li>
+    <li><b>Falta de validación pública inmediata:</b> no existía un mecanismo digital para que un empleador, empresa u organismo público verificara al instante con un teléfono celular la autenticidad de un certificado de Formación Profesional.</li>
+  </ol>
+  <p>
+    A partir del trabajo articulado entre la <b>Secretaría de Gestión Educativa</b>, la <b>Dirección de Educación Técnico Profesional (DETP)</b> y la <b>Dirección de Títulos</b>, se desarrolló e implementó este <b>Sistema Provincial Web Unificado</b>, que preserva la validez legal del soporte papel y la combina con la revisión previa en línea, el legajo digital por alumno y la numeración única provincial.
+  </p>
+
+  <h2>2. Fundamento Pedagógico, Administrativo y Normativo</h2>
+  <ul>
+    <li><b>Marco Legal:</b> Ley de Educación Nacional N° 26.206, Ley de Educación Técnico Profesional N° 26.058, Ley Provincial de Educación de Jujuy N° 5807 y Resoluciones Ministeriales de Diseños Curriculares Jurisdiccionales y Validez Nacional.</li>
+    <li><b>Fuente Única de Verdad Académica:</b> lo cargado en el <b>Acta de Examen</b> (calificación teórica, práctica y definitiva, Libro, Folio, Fecha y Tribunal Examinador) alimenta automáticamente la <b>Calificación Final del RAC</b>, la <b>Planilla de Nómina de Egresados</b> y el <b>Certificado Oficial</b>.</li>
+    <li><b>Regla Estricta de Certificación:</b> el sistema habilita el pedido de certificado oficial exclusivamente para aquellos estudiantes académicamente aprobados (módulos cursados aprobados con nota &ge; 7 y Calificación Final &ge; 7). Quienes desaprobaron o estuvieron ausentes quedan bloqueados automáticamente.</li>
+    <li><b>Congelamiento Inmutable e Impresión Única:</b> en el momento en que la Dirección de Títulos aprueba un certificado, las notas y datos del alumno en el RAC quedan <b>congelados e inmutables</b>, y el certificado se habilita para <b>una única impresión oficial</b> por parte de la escuela.</li>
+    <li><b>Numeración Oficial Única e Irrepetible (<code>AÑO_IMPRESIÓN-CUE-SIGUIENTE_NÚMERO</code>):</b> cada certificado emitido recibe un número correlativo provincial único que jamás se repite bajo ningún caso. Si se solicita un <b>Duplicado</b>, la Dirección de Títulos autoriza la emisión de un <b>Nuevo Título con el siguiente número correlativo único</b>, dejando constancia oficial de <i>EJEMPLAR DUPLICADO</i> al escanear el código QR.</li>
+    <li><b>Impresión 100% en Blanco y Negro:</b> todos los documentos oficiales para soporte papel se imprimen en blanco y negro puro (<code>#000000</code> sobre fondo blanco <code>#ffffff</code>), asegurando nitidez legal y ahorro de insumos en todas las escuelas.</li>
+  </ul>
+
+  <h2>3. Circuito Operativo General</h2>
+  <table class="tabla-circuito">
+    <thead>
+      <tr>
+        <th style="width:18%">Etapa</th>
+        <th style="width:22%">Responsable</th>
+        <th>Acción en el Sistema y Soporte Papel</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>1. Carga Académica y Legajo Digital</b></td>
+        <td><b>Administrativo</b> (Escuela / CFP)</td>
+        <td>Crea el curso o importa el Viejo Excel (<code>.xlsm/.xlsx</code>). Carga notas en el RAC y en el Acta de Examen. En la pestaña <b>Legajo del Alumno</b> sube por cada estudiante: <b>1) Foto del DNI</b>, <b>2) Partida de Nacimiento</b> y <b>3) Título Primario, Secundario o Superior</b>.</td>
+      </tr>
+      <tr>
+        <td><b>2. Solicitud y Envío a Títulos</b></td>
+        <td><b>Administrativo</b> (Escuela / CFP)</td>
+        <td>Presiona el botón destacado <b>"Solicitar Certificado"</b> (por alumno o en lote con <b>"Solicitar Todos los Certificados Aprobados"</b>) para enviar el trámite a la bandeja de Dirección de Títulos.</td>
+      </tr>
+      <tr>
+        <td><b>3. Control en Doble Pantalla</b></td>
+        <td><b>Dirección de Títulos</b></td>
+        <td>Abre <b>"Controlar RAC + Legajo"</b> en Doble Pantalla: coteja en la Pantalla Izquierda el RAC y Certificado contra la Pantalla Derecha (o 2° Monitor) con el DNI, la Partida de Nacimiento y el Título del alumno. Aprueba u Observa con motivo.</td>
+      </tr>
+      <tr>
+        <td><b>4. Impresión Única y Nota de Elevación</b></td>
+        <td><b>Administrativo / Directivo</b></td>
+        <td>Aprobados todos los egresados del espacio formativo, imprime por única vez los certificados con QR, el RAC, el Acta, la Nómina de Egresados y la <b>Nota de Elevación con firma del Director/a</b> para presentar en soporte papel ante Títulos.</td>
+      </tr>
+      <tr>
+        <td><b>5. Firma Física y Acta de Retiro</b></td>
+        <td><b>Dirección de Títulos y Escuela</b></td>
+        <td>Firmados los cartones por la Directora de Títulos, Títulos emite la <b>Nota / Acta de Entrega y Retiro de Certificados</b> con el N° Único de Certificado de cada alumno, firmada por quien entrega en Títulos y por el Director/a o Administrativo/a que retira.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>4. Manuales de Usuario por Rol (Detalle de Uso)</h2>
+
+  <h3>4.1. Rol Administrativo (Escuelas Profesionales y CFP)</h3>
+  <ul>
+    <li><b>Gestión de Cursos e Importación de Viejo Excel:</b> permite dar de alta nuevos cursos o importar en segundos archivos <code>.xlsm</code> / <code>.xlsx</code> del Viejo Excel, reconociendo automáticamente a todos los egresados aprobados. Permite editar resoluciones del curso y corregir datos personales del alumno antes de la aprobación.</li>
+    <li><b>Registro Anual de Calificaciones (RAC) y Acta de Examen:</b> carga de calificaciones por cuatrimestre (1 a 10 o AUS), selección de nivel de estudios que acredita cada alumno y carga del Acta de Examen con sincronización automática al RAC.</li>
+    <li><b>Pestaña "Legajo del Alumno (DNI / Partida / Título)":</b> dispone de una pestaña individual por cada alumno del curso para subir o fotografiar los 3 documentos obligatorios: <b>1) Foto del DNI</b>, <b>2) Partida de Nacimiento</b> y <b>3) Título Primario, Secundario o Superior</b>.</li>
+    <li><b>Pedido Visible de Certificado Original y Pedido Sutil de Duplicado:</b> cuenta con el recuadro principal destacado arriba de <i>Circuito de Certificados</i> y botones celestes visibles en cada fila para <b>Solicitar Certificado</b> y enviarlo a Títulos. Una vez aprobado el certificado original, muestra una única opción discreta (<i>Pedir Duplicado</i>) solo para casos de extravío o deterioro futuro.</li>
+  </ul>
+
+  <h3>4.2. Rol Directivo (Director/a de Establecimiento)</h3>
+  <ul>
+    <li><b>Acceso Total en Modo Solo Lectura (Sin Modificación):</b> visualiza todos los cursos de su institución, el RAC completo con el estado de certificación de cada alumno, el Acta de Examen, el Legajo Digital de los alumnos, todos los Certificados, la Nómina de Egresados y el Circuito de Certificados, con bloqueo total de edición para resguardar la integridad de los datos.</li>
+    <li><b>Impresión Oficial y Firma de Nota de Elevación:</b> realiza la impresión única de los certificados aprobados, genera la <b>Nota de Elevación</b> a Dirección de Títulos y consulta el <b>Dashboard de Estadísticas exclusivo de su escuela</b>.</li>
+  </ul>
+
+  <h3>4.3. Rol Dirección de Títulos (Con Estación de Control en Doble Pantalla)</h3>
+  <ul>
+    <li><b>Bandeja Centralizada de Entrada:</b> administra todas las solicitudes provinciales clasificadas en <i>Pendientes</i>, <i>Observados</i>, <i>Aprobados</i> y <i>Todos</i>, con registro completo de auditoría (<i>Historial</i> de quién solicitó, quién observó y quién aprobó cada trámite con fecha y hora).</li>
+  </ul>
+
+  <div class="caja-destacada">
+    <b>DESTACADO · Estación de Control en Doble Pantalla (<code>Controlar RAC + Legajo</code>) para Dirección de Títulos:</b>
+    <p style="margin-top:4px">
+      Para que el personal de la Dirección de Títulos pueda controlar con total comodidad y precisión los datos personales y académicos de cada certificado sin alternar entre ventanas ni descargar archivos sueltos, el sistema incorpora la <b>Vista de Doble Pantalla</b>:
+    </p>
+    <div class="grid-doble-pantalla">
+      <div class="col-pantalla">
+        <h4>PANTALLA 1 (Izquierda): Sistema con el RAC y Certificado</h4>
+        <ul style="margin-left:16px;font-size:9.5pt">
+          <li><b>Ficha de Cotejo Rápido:</b> muestra resaltados Apellido y Nombres, Tipo y N° de DNI, Fecha de Nacimiento, Lugar de Nacimiento (Provincia y País), Estudios que acredita, Escuela, Oferta, Nota Final, Libro y Folio.</li>
+          <li><b>Tabla del RAC Completo:</b> permite ver todas las notas por módulo y hacer clic en cualquier otra fila del RAC para pasar al siguiente alumno al instante.</li>
+          <li><b>Vista del Certificado:</b> botón para alternar en vivo al diseño final del Certificado con su Código QR.</li>
+        </ul>
+      </div>
+      <div class="col-pantalla">
+        <h4>PANTALLA 2 (Derecha o 2° Monitor): Archivos del Alumno</h4>
+        <ul style="margin-left:16px;font-size:9.5pt">
+          <li><b>Visor Simultáneo de los 3 Documentos:</b> exhibe la <b>1) Foto del DNI</b>, la <b>2) Partida de Nacimiento</b> y el <b>3) Título Primario, Secundario o Superior</b> subidos por la escuela.</li>
+          <li><b>Filtros, Zoom y Descarga:</b> permite ver los 3 archivos juntos o filtrar uno por uno con ampliación en alta resolución.</li>
+          <li><b>Botón "Abrir Archivos en 2° Ventana / Monitor":</b> despega los archivos en una segunda ventana independiente para arrastrarla a otro monitor mientras el RAC queda fijo en la pantalla principal.</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-bottom:0;font-size:9.5pt">
+      Desde la barra superior de esa misma Doble Pantalla, el revisor presiona <b>"Aprobar Certificado Oficial"</b> (o <b>"Observar / Devolver a Escuela"</b>) sin cerrar el visor.
+    </p>
+  </div>
+
+  <h3>4.4. Rol Directora de Títulos y Rol Dirección DETP (Coordinación)</h3>
+  <ul>
+    <li><b>Directora de Títulos:</b> supervisa en tiempo real la bandeja provincial de títulos, el historial de auditoría por agente, las Actas de Entrega y Retiro de Cartones Firmados por espacio curricular y el Dashboard Provincial de Estadísticas.</li>
+    <li><b>Dirección DETP (Coordinación Área Pedagógica):</b> supervisa los 36 establecimientos de la provincia, analiza el Dashboard Provincial (con métricas por escuela, oferta, familia profesional, turno, nivel de acreditación y consultas QR), administra las cuentas de usuarios y gestiona la <b>Copia de Seguridad Completa (.json)</b> del sistema.</li>
+  </ul>
+
+  <h2>5. Cómo Cambia la Vida: El Impacto Humano, Educativo y Social</h2>
+  <ol>
+    <li><b>Cómo cambia la vida en las Escuelas (Administrativos y Directivos):</b> elimina horas de trabajo repetitivo pasando notas de una planilla a otra, evita errores involuntarios y termina con los viajes costosos desde el interior de la provincia solo para corregir observaciones formales. La escuela sabe en tiempo real en qué estado está cada certificado y quién lo revisó.</li>
+    <li><b>Cómo cambia la vida en la Dirección de Títulos:</b> reemplaza la revisión manual de carpetas heterogéneas por un <b>Control en Doble Pantalla</b> ágil, transparente y estandarizado, donde la numeración única provincial y el bloqueo automático de notas eliminan cualquier posibilidad de certificados duplicados por error o de modificaciones posteriores a la aprobación.</li>
+    <li><b>Cómo cambia la vida de los Estudiantes y Egresados de Formación Profesional:</b> quien se forma en un oficio en Jujuy necesita su certificado oficial para ingresar al mundo del trabajo, presentar en una empresa o registrar su emprendimiento. Acortar los tiempos de emisión y dotar a cada certificado de un <b>Código QR de verificación pública inmediata</b> jerarquiza el esfuerzo del estudiante y le abre puertas laborales de manera directa.</li>
+    <li><b>Cómo cambia la gestión pública del Ministerio de Educación:</b> brinda soberanía de datos, resguardo histórico permanente mediante copias de seguridad y estadísticas provinciales en vivo para planificar mejores ofertas de Educación Técnico Profesional en cada región de Jujuy.</li>
+  </ol>
+
+  <div class="pie-firmas">
+    <div>
+      <div class="linea-firma"></div>
+      <b>Dirección de Educación Técnico Profesional (DETP)</b><br>
+      Secretaría de Gestión Educativa · Ministerio de Educación de Jujuy
+    </div>
+    <div>
+      <div class="linea-firma"></div>
+      <b>Dirección de Títulos</b><br>
+      Secretaría de Gestión Educativa · Ministerio de Educación de Jujuy
+    </div>
+  </div>
+
+</body>
+</html>
